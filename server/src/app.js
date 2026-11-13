@@ -1,0 +1,42 @@
+import express from 'express';
+import helmet from 'helmet';
+import session from 'express-session';
+import { rateLimit } from 'express-rate-limit';
+import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createPool } from './db/pool.js';
+import { MysqlSessionStore, SESSION_MAX_AGE } from './db/session-store.js';
+import { createMysqlStore } from './data/mysql-store.js';
+import { createMysqlApi } from './routes/mysql-api.js';
+import { createApi } from './routes/api.js';
+import { errorHandler, HttpError } from './middleware/errors.js';
+
+export function createApp({store, pool, secret = process.env.SESSION_SECRET || randomBytes(32).toString('hex'), origins = [process.env.CLIENT_ORIGIN || 'http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:5000', 'http://localhost:5000']} = {}) {
+  const app = express();
+  const database = store ? null : (pool || createPool());
+  if (database && secret.length < 32) throw new Error('SESSION_SECRET must contain at least 32 characters.');
+  app.disable('x-powered-by');
+  app.use(helmet({contentSecurityPolicy: {directives: {defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], fontSrc: ["'self'"], imgSrc: ["'self'", 'data:'], connectSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: null}}}));
+  app.use('/api', rateLimit({windowMs: 60 * 1000, limit: 180, standardHeaders: 'draft-8', legacyHeaders: false, message: {success: false, error: {message: 'Too many requests. Please try again shortly.'}}}));
+  app.use(express.json({limit: '100kb'}));
+  // The Vite proxy preserves Origin. Every browser mutation must originate
+  // from our own UI; SameSite cookies provide an additional CSRF boundary.
+  app.use('/api', (req, res, next) => {res.setHeader('Cache-Control', 'no-store'); if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !origins.includes(req.get('origin'))) return next(new HttpError(403, 'This request did not come from Ulamify.')); next();});
+  app.use(session({name: 'ulamify.sid', secret, resave: false, saveUninitialized: false,
+    ...(database ? {store: new MysqlSessionStore(database)} : {}),
+    cookie: {httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: SESSION_MAX_AGE}}));
+  // The memory adapter is injected explicitly by the original isolated unit tests.
+  // Normal application startup always uses MySQL.
+  if (store) app.use('/api', createApi(store));
+  else {
+    app.locals.pool = database;
+    app.use('/api', createMysqlApi(createMysqlStore(database)));
+  }
+  app.use('/api', (req, res, next) => next(new HttpError(404, 'API route not found.')));
+  const clientBuild = fileURLToPath(new URL('../../client/dist', import.meta.url));
+  if (existsSync(clientBuild)) {app.use(express.static(clientBuild)); app.get('/{*path}', (req, res) => res.sendFile(`${clientBuild}/index.html`));}
+  app.use((req, res, next) => next(new HttpError(404, 'Page not found.')));
+  app.use(errorHandler);
+  return app;
+}

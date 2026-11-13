@@ -1,0 +1,178 @@
+import { randomUUID } from 'node:crypto';
+import { HttpError } from '../middleware/errors.js';
+import { normalizeIngredient } from '../services/matching.js';
+
+export function publicUser(row) {
+  return {id: row.id, displayName: row.display_name, username: row.username,
+    location: row.location, bio: row.bio, role: row.role};
+}
+
+export function createMysqlStore(pool) {
+  async function transaction(work) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.query("SET time_zone = '+00:00'");
+      await connection.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+      await connection.beginTransaction();
+      const result = await work(connection);
+      await connection.commit();
+      return result;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally { connection.release(); }
+  }
+  async function userBy(field, value) {
+    // Callers supply only the two column names defined below.
+    const [rows] = await pool.execute(`SELECT * FROM users WHERE ${field} = ?`, [value]);
+    return rows[0];
+  }
+  async function aliases() {
+    const [rows] = await pool.query('SELECT a.alias, i.name FROM ingredient_aliases a JOIN ingredients i ON i.id = a.ingredient_id');
+    return Object.fromEntries(rows.map(row => [row.alias, row.name]));
+  }
+  async function recipes(ids, connection) {
+    // One consistent snapshot prevents a concurrent edit mixing old steps with new ingredients.
+    async function read(connection) {
+      if (ids && !ids.length) return [];
+      const [rows] = await connection.execute('SELECT r.*, v.rating_count, v.average_rating, v.trusted FROM recipes r JOIN recipe_ratings v ON v.recipe_id = r.id' + (ids ? ' WHERE r.id IN (' + ids.map(() => '?').join(',') + ')' : ''), ids || []);
+      if (!rows.length) return [];
+      const recipeIds = rows.map(r => r.id);
+      const placeholders = recipeIds.map(() => '?').join(',');
+      const [ingredients] = await connection.execute('SELECT ri.*, i.name FROM recipe_ingredients ri JOIN ingredients i ON i.id = ri.ingredient_id WHERE ri.recipe_id IN (' + placeholders + ') ORDER BY ri.position_no', recipeIds);
+      const [steps] = await connection.execute('SELECT * FROM recipe_steps WHERE recipe_id IN (' + placeholders + ') ORDER BY step_no', recipeIds);
+      const [reviews] = await connection.execute('SELECT * FROM reviews WHERE recipe_id IN (' + placeholders + ') ORDER BY created_at, id', recipeIds);
+      const userIds = [...new Set([...rows.map(r => r.author_id), ...reviews.map(r => r.user_id)])];
+      const [users] = await connection.execute('SELECT id,username,display_name,location,bio,role FROM users WHERE id IN (' + userIds.map(() => '?').join(',') + ')', userIds);
+      const authors = new Map(users.map(u => [u.id, publicUser(u)]));
+      return rows.map(r => ({
+        id: r.id, authorId: r.author_id, author: authors.get(r.author_id),
+        title: r.title, description: r.description, note: r.note, image: r.image_key,
+        category: r.category, time: r.cooking_minutes, cost: r.total_cost_php, servings: r.servings,
+        createdAt: r.created_at.toISOString(), rating: Math.round(r.average_rating * 10) / 10,
+        averageRating: r.average_rating, ratingCount: r.rating_count, trusted: Boolean(r.trusted),
+        ingredients: ingredients.filter(i => i.recipe_id === r.id).map(i => ({name: i.name, quantity: i.quantity})),
+        steps: steps.filter(s => s.recipe_id === r.id).map(s => ({title: s.title, text: s.instructions})),
+        reviews: reviews.filter(v => v.recipe_id === r.id).map(v => ({
+          id: v.id, recipeId: v.recipe_id, userId: v.user_id, rating: v.rating,
+          text: v.body, createdAt: v.created_at.toISOString(), author: authors.get(v.user_id),
+        })),
+      }));
+    }
+    return connection ? read(connection) : transaction(read);
+  }
+  async function saveRecipe(input, userId, id) {
+    const dictionary = await aliases();
+    const recipeId = id || randomUUID();
+    await transaction(async connection => {
+      const fields = [input.title, input.description, input.note, input.image, input.time,
+        input.cost, input.servings, input.category || 'Uncategorized'];
+      if (id) {
+        const [rows] = await connection.execute('SELECT author_id,category FROM recipes WHERE id = ? FOR UPDATE', [id]);
+        if (!rows.length) throw new HttpError(404, 'This recipe is no longer here.');
+        if (rows[0].author_id !== userId) throw new HttpError(403, 'Only the owner can change this recipe.');
+        fields[7] = input.category || rows[0].category;
+        await connection.execute('UPDATE recipes SET title=?, description=?, note=?, image_key=?, cooking_minutes=?, total_cost_php=?, servings=?, category=? WHERE id=?', [...fields, id]);
+        await connection.execute('DELETE FROM recipe_ingredients WHERE recipe_id=?', [id]);
+        await connection.execute('DELETE FROM recipe_steps WHERE recipe_id=?', [id]);
+      } else {
+        await connection.execute('INSERT INTO recipes(title,description,note,image_key,cooking_minutes,total_cost_php,servings,category,id,author_id) VALUES(?,?,?,?,?,?,?,?,?,?)', [...fields, recipeId, userId]);
+      }
+      const seen = new Set();
+      for (const [index, item] of input.ingredients.entries()) {
+        const name = normalizeIngredient(item.name, dictionary);
+        if (seen.has(name)) throw new HttpError(400, 'Combine duplicate ingredients into one row.');
+        seen.add(name);
+        await connection.execute('INSERT INTO ingredients(name) VALUES(?) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)', [name]);
+        const [[ingredient]] = await connection.execute('SELECT id FROM ingredients WHERE name=?', [name]);
+        await connection.execute('INSERT INTO recipe_ingredients(recipe_id,ingredient_id,position_no,quantity) VALUES(?,?,?,?)', [recipeId, ingredient.id, index + 1, item.quantity]);
+      }
+      for (const [index, step] of input.steps.entries()) {
+        await connection.execute('INSERT INTO recipe_steps(recipe_id,step_no,title,instructions) VALUES(?,?,?,?)', [recipeId, index + 1, step.title, step.text]);
+      }
+    });
+    return recipeId;
+  }
+  async function deleteRecipe(id, actor) {
+    return transaction(async connection => {
+      const [[recipe]] = await connection.execute('SELECT author_id FROM recipes WHERE id=? FOR UPDATE', [id]);
+      if (!recipe) throw new HttpError(404, 'This recipe is no longer here.');
+      if (recipe.author_id !== actor.id && actor.role !== 'admin') {
+        throw new HttpError(403, 'Only the owner or an administrator can delete this recipe.');
+      }
+      // Foreign keys remove ingredients, steps, reviews and favorites.
+      // Reports retain their original target ID and excerpt for moderation.
+      await connection.execute('DELETE FROM recipes WHERE id=?', [id]);
+    });
+  }
+  async function logSearch(id, names, userId) {
+    return transaction(async connection => {
+      const placeholders = names.map(() => '?').join(',');
+      const [ingredients] = names.length ? await connection.execute(
+        'SELECT id FROM ingredients WHERE name IN (' + placeholders + ') ORDER BY id', names,
+      ) : [[]];
+      const ids = ingredients.map(i => i.id);
+      try {
+        await connection.execute('INSERT INTO search_logs(id,user_id) VALUES(?,?)', [id, userId]);
+      } catch (error) {
+        if (error.code !== 'ER_DUP_ENTRY') throw error;
+        // The duplicate check waits for a concurrent insert to commit. Locking
+        // reads then see its complete ingredient set even in REPEATABLE READ.
+        const [[existing]] = await connection.execute('SELECT user_id FROM search_logs WHERE id=? FOR UPDATE', [id]);
+        const [saved] = await connection.execute('SELECT ingredient_id FROM search_log_ingredients WHERE search_id=? ORDER BY ingredient_id FOR UPDATE', [id]);
+        if (existing.user_id !== userId || JSON.stringify(saved.map(i => i.ingredient_id)) !== JSON.stringify(ids)) {
+          throw new HttpError(409, 'Use a new search ID for a different pantry.');
+        }
+        return false;
+      }
+      for (const ingredientId of ids) {
+        await connection.execute('INSERT INTO search_log_ingredients(search_id,ingredient_id) VALUES(?,?)', [id, ingredientId]);
+      }
+      return true;
+    });
+  }
+  async function createReview(recipeId, userId, input) {
+    return transaction(async connection => {
+      const [[recipe]] = await connection.execute('SELECT author_id FROM recipes WHERE id=? FOR UPDATE', [recipeId]);
+      if (!recipe) throw new HttpError(404, 'This recipe is no longer here.');
+      if (recipe.author_id === userId) throw new HttpError(403, 'You can review recipes shared by other cooks.');
+      const id = randomUUID();
+      try {
+        await connection.execute('INSERT INTO reviews(id,recipe_id,user_id,rating,body) VALUES(?,?,?,?,?)',
+          [id, recipeId, userId, input.rating, input.text]);
+      } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'You already reviewed this recipe. Edit your existing review.');
+        throw error;
+      }
+      return {id, recipeId, userId, ...input};
+    });
+  }
+  async function updateReview(id, userId, input) {
+    const [result] = await pool.execute('UPDATE reviews SET rating=?,body=? WHERE id=? AND user_id=?', [input.rating, input.text, id, userId]);
+    if (!result.affectedRows) {
+      const [[row]] = await pool.execute('SELECT id FROM reviews WHERE id=?', [id]);
+      throw new HttpError(row ? 403 : 404, row ? 'Only the author can edit this review.' : 'This review is no longer here.');
+    }
+    return {id, userId, ...input};
+  }
+  async function deleteReview(id, actor) {
+    return transaction(async connection => {
+      const [[review]] = await connection.execute('SELECT user_id FROM reviews WHERE id=? FOR UPDATE', [id]);
+      if (!review) throw new HttpError(404, 'This review is no longer here.');
+      if (review.user_id !== actor.id && actor.role !== 'admin') throw new HttpError(403, 'Only the author or an administrator can delete this review.');
+      await connection.execute('DELETE FROM reviews WHERE id=?', [id]);
+    });
+  }
+  return {
+    pool, aliases, recipes, saveRecipe, deleteRecipe, logSearch, transaction,
+    createReview, updateReview, deleteReview,
+    userById: id => userBy('id', id),
+    userByEmail: email => userBy('email', email),
+    async createUser(input, passwordHash) {
+      const id = randomUUID();
+      await pool.execute('INSERT INTO users(id,username,display_name,email,password_hash) VALUES(?,?,?,?,?)',
+        [id, input.username, input.displayName, input.email, passwordHash]);
+      return userBy('id', id);
+    },
+  };
+}

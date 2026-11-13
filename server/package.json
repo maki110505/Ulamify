@@ -1,0 +1,29 @@
+{
+  "name": "@ulamify/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js",
+    "db:setup": "node scripts/check-db.js --setup",
+    "db:check": "node scripts/check-db.js",
+    "db:sessions": "node scripts/check-db.js --sessions",
+    "admin:grant": "node scripts/grant-admin.js",
+    "test": "node --test",
+    "test:mysql": "node scripts/run-mysql-checks.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "express-session": "^1.18.2",
+    "helmet": "^8.1.0",
+    "mysql2": "^3.24.6",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}

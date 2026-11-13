@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: health, matching, filters, validation and safe API errors
+ok 1 - health, matching, filters, validation and safe API errors
+  ---
+  duration_ms: 95.0614
+  type: 'test'
+  ...
+# Subtest: origin checks, session rotation, ownership, favorites, reviews and logout
+ok 2 - origin checks, session rotation, ownership, favorites, reviews and logout
+  ---
+  duration_ms: 866.542
+  type: 'test'
+  ...
+# Subtest: Trusted status uses the unrounded average and a minimum of five ratings
+ok 3 - Trusted status uses the unrounded average and a minimum of five ratings
+  ---
+  duration_ms: 0.326
+  type: 'test'
+  ...
+# Subtest: shared authorization checks reject members on admin routes and nonowners on edits
+ok 4 - shared authorization checks reject members on admin routes and nonowners on edits
+  ---
+  duration_ms: 1.1349
+  type: 'test'
+  ...
+# Subtest: dashboard SQL ranks rated dishes, counts searches and applies price/time limits
+ok 5 - dashboard SQL ranks rated dishes, counts searches and applies price/time limits
+  ---
+  duration_ms: 234.0563
+  type: 'test'
+  ...
+# Subtest: matches Filipino aliases and does not inflate a match with duplicates
+ok 6 - matches Filipino aliases and does not inflate a match with duplicates
+  ---
+  duration_ms: 1.3459
+  type: 'test'
+  ...
+# Subtest: returns precise missing ingredients and handles an empty pantry
+ok 7 - returns precise missing ingredients and handles an empty pantry
+  ---
+  duration_ms: 0.3914
+  type: 'test'
+  ...
+# Subtest: accepts database aliases and counts canonical ingredient names once
+ok 8 - accepts database aliases and counts canonical ingredient names once
+  ---
+  duration_ms: 0.175
+  type: 'test'
+  ...
+# Subtest: moderation protects report privacy, resolves content and revokes banned sessions
+ok 9 - moderation protects report privacy, resolves content and revokes banned sessions
+  ---
+  duration_ms: 1581.7292
+  type: 'test'
+  ...
+# Subtest: MySQL API persists across app restarts and rolls back incomplete recipe edits
+ok 10 - MySQL API persists across app restarts and rolls back incomplete recipe edits
+  ---
+  duration_ms: 2023.6796
+  type: 'test'
+  ...
+# Subtest: MySQL recipe CRUD enforces ownership, preserves complete edits and permits admin deletion
+ok 11 - MySQL recipe CRUD enforces ownership, preserves complete edits and permits admin deletion
+  ---
+  duration_ms: 770.1113
+  type: 'test'
+  ...
+# Subtest: reviews enforce ownership and uniqueness and compute Trusted before display rounding
+ok 12 - reviews enforce ownership and uniqueness and compute Trusted before display rounding
+  ---
+  duration_ms: 1174.8275
+  type: 'test'
+  ...
+# Subtest: database pantry search resolves aliases, filters results and records retries once
+ok 13 - database pantry search resolves aliases, filters results and records retries once
+  ---
+  duration_ms: 218.0923
+  type: 'test'
+  ...
+# Subtest: MySQL API protects credentials, cookies, origins, inputs and request limits
+ok 14 - MySQL API protects credentials, cookies, origins, inputs and request limits
+  ---
+  duration_ms: 1136.0452
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2387.6719

@@ -1,0 +1,13 @@
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useAuth } from '../context/AppContext';
+import { imageUrl, money } from '../lib/api';
+import { Button } from './ui';
+export function SaveButton({recipe, compact = false}) {
+  const {user, favorites, favoritesLoading, toggleFavorite} = useAuth(); const navigate = useNavigate(); const location = useLocation(); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const saved = favorites.some(r => r.id === recipe.id);
+  const toggle = async () => {if (!user) return navigate(`/login?next=${encodeURIComponent(location.pathname)}`); setBusy(true); setError(''); try {await toggleFavorite(recipe);} catch (e) {setError(e.message);} finally {setBusy(false);}};
+  return <div className="save-control"><Button variant={compact ? 'ghost' : 'secondary'} onClick={toggle} disabled={busy || favoritesLoading} aria-pressed={saved}>{favoritesLoading ? 'Loading saved recipes…' : busy ? 'Saving…' : saved ? compact ? 'Remove from saved' : 'Saved ✓' : 'Save recipe'}</Button>{error && <p className="field-error small" role="alert">{error}</p>}</div>;
+}
+export function RecipeRow({recipe, mode = 'default'}) {
+  return <article className="recipe-row"><Link to={`/recipes/${recipe.id}`} className="recipe-image-link" tabIndex={-1} aria-hidden="true"><img className="recipe-photo" src={imageUrl(recipe.image)} alt={recipe.title} width="180" height="156" loading="lazy" /></Link><div className="recipe-summary"><h3><Link to={`/recipes/${recipe.id}`}>{recipe.title}</Link></h3><Link className="small muted" to={`/cooks/${recipe.author.id}`}>by {recipe.author.displayName}</Link><p className="small">{recipe.ratingCount ? `${recipe.rating.toFixed(1)} (${recipe.ratingCount} reviews)` : 'Be the first to review'}</p><p className="small muted">{recipe.time} min <span>·</span> {money(recipe.cost)} / recipe <span>·</span> {recipe.servings} servings</p>{recipe.match && <p className="small">{recipe.match.missing.length ? `Missing: ${recipe.match.missing.join(', ')}` : 'You have every ingredient.'}</p>}{mode === 'saved' && <SaveButton recipe={recipe} compact />}</div><div className="recipe-match">{recipe.match ? <><strong>{recipe.match.matchPercentage}%</strong><p className="small muted">{recipe.match.matchedCount} of {recipe.match.totalIngredients} ingredients</p></> : mode === 'saved' ? <><strong className="saved-label">Saved</strong><p className="small muted">In your collection</p></> : <><strong>{recipe.ratingCount ? recipe.rating.toFixed(1) : 'New'}</strong><p className="small muted">{recipe.trusted ? 'Trusted recipe' : 'Community recipe'}</p></>}<Link to={`/recipes/${recipe.id}`}>View recipe →</Link></div></article>;
+}

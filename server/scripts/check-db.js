@@ -1,0 +1,90 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import dotenv from 'dotenv';
+import mysql from 'mysql2/promise';
+
+// This utility provisions and checks the local development database only.
+const env = dotenv.parse(readFileSync(new URL('../.env', import.meta.url)));
+const port = Number(env.DB_PORT);
+const options = {
+  host: env.DB_HOST, port, database: env.DB_NAME, user: env.DB_USER,
+  password: env.DB_PASSWORD, connectTimeout: 5000,
+};
+
+async function verifyConnection() {
+  const connection = await mysql.createConnection(options);
+  try {
+    const [[db]] = await connection.query(`
+      SELECT DATABASE() AS db, CURRENT_USER() AS account,
+             @@character_set_database AS charset, @@collation_database AS collation
+    `);
+    if (db.account !== 'ulamify_app@127.0.0.1' || db.charset !== 'utf8mb4' || db.collation !== 'utf8mb4_unicode_ci') {
+      throw new Error('Check the app account, database character set and collation in Workbench.');
+    }
+    const [rows] = await connection.query('SHOW GRANTS');
+    const grants = rows.map(row => Object.values(row)[0]);
+    const permissions = new Set();
+    for (const grant of grants) {
+      if (/^GRANT USAGE ON \*\.\* TO /i.test(grant) && !grant.includes('WITH GRANT OPTION')) continue;
+      const match = /^GRANT ([A-Z, ]+) ON `ulamify`\.\* TO /i.exec(grant);
+      if (!match || grant.includes('WITH GRANT OPTION')) throw new Error('Unexpected privileges. Review SHOW GRANTS for the application account.');
+      for (const privilege of match[1].split(', ')) permissions.add(privilege);
+    }
+    if (permissions.size !== 4 || !['SELECT', 'INSERT', 'UPDATE', 'DELETE'].every(p => permissions.has(p))) {
+      throw new Error('The app needs SELECT, INSERT, UPDATE and DELETE on ulamify.*.');
+    }
+    console.log(`Connected to ${db.db} as ${db.account} | ${db.charset} / ${db.collation}`);
+    console.log('Verified application privileges: SELECT, INSERT, UPDATE, DELETE.');
+  } finally {
+    await connection.end();
+  }
+}
+
+function provision(sessionsOnly = false) {
+  // A restricted alphabet also keeps the generated value safe in the SQL literal.
+  if (!sessionsOnly && !/^[A-Za-z0-9!_-]{24,128}$/.test(env.DB_PASSWORD)) {
+    throw new Error('For local setup, use a 24–128 character DB_PASSWORD containing letters, digits, !, _ or -.');
+  }
+  const installedClient = join(process.env.ProgramFiles || 'C:/Program Files', 'MySQL', 'MySQL Server 8.0', 'bin', 'mysql.exe');
+  const client = existsSync(installedClient) ? installedClient : 'mysql';
+  console.log('Enter your existing MySQL root password at the MySQL prompt.');
+  // mysql reads the root password from the console. SQL travels over stdin,
+  // keeping the application password out of command arguments and history.
+  const result = spawnSync(client, [
+    '--no-defaults', '--protocol=TCP', '--host=127.0.0.1', `--port=${port}`,
+    '--user=root', '--password', '--batch', '--skip-reconnect',
+  ], {stdio: ['pipe', 'inherit', 'inherit'], input: sessionsOnly ? readFileSync(new URL('../database/sessions.sql', import.meta.url), 'utf8') : `
+    CREATE DATABASE IF NOT EXISTS ulamify CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CREATE USER 'ulamify_app'@'127.0.0.1' IDENTIFIED BY '${env.DB_PASSWORD}';
+    GRANT SELECT, INSERT, UPDATE, DELETE ON ulamify.* TO 'ulamify_app'@'127.0.0.1';
+  `});
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error('Setup stopped. Check the MySQL error above. Existing accounts are never overwritten.');
+}
+
+try {
+  if (options.host !== '127.0.0.1' || options.database !== 'ulamify' || options.user !== 'ulamify_app' ||
+      !Number.isInteger(port) || port < 1 || port > 65535 || !options.password) {
+    throw new Error('Check the local DB settings in server/.env against server/.env.example.');
+  }
+  try {
+    await verifyConnection();
+    if (process.argv.includes('--sessions')) {
+      provision(true);
+      const connection = await mysql.createConnection(options);
+      try {
+        await connection.query('SELECT sid_hash,expires_at FROM sessions LIMIT 0');
+      } finally { await connection.end(); }
+      console.log('Session table ready.');
+    }
+  } catch (error) {
+    const initialSetup = ['ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'ER_DBACCESS_DENIED_ERROR'].includes(error.code);
+    if (!process.argv.includes('--setup') || !initialSetup) throw error;
+    provision();
+    await verifyConnection();
+  }
+} catch (error) {
+  console.error(error.code || '', error.message);
+  process.exitCode = 1;
+}

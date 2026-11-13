@@ -90,6 +90,7 @@ test('reviews enforce ownership and uniqueness and compute Trusted before displa
     assert.equal((await read()).ratingCount, 4);
     assert.equal((await read()).trusted, false);
   } finally {
+    for (const email of emails) await pool.execute('DELETE FROM moderation_decisions WHERE moderator_id=(SELECT id FROM users WHERE email=?)', [email]);
     if (recipeId) await pool.execute('DELETE FROM recipes WHERE id=?', [recipeId]);
     for (const id of fixtures) await pool.execute('DELETE FROM users WHERE id=?', [id]);
     for (const email of emails) await pool.execute('DELETE FROM users WHERE email=?', [email]);

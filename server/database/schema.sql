@@ -135,6 +135,22 @@ CREATE TABLE IF NOT EXISTS reports (
     INDEX idx_reports_target (target_type, target_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS moderation_decisions (
+    id VARCHAR(64) PRIMARY KEY,
+    action ENUM('dismissed','removed','banned','unbanned') NOT NULL,
+    target_type ENUM('recipe','review','account') NOT NULL,
+    target_id VARCHAR(64) NOT NULL,
+    subject_user_id VARCHAR(64),
+    moderator_id VARCHAR(64),
+    moderator_name VARCHAR(60) NOT NULL,
+    subject_label VARCHAR(2000) NOT NULL,
+    recipe_title VARCHAR(100),
+    reason VARCHAR(1000) NOT NULL,
+    decided_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    INDEX idx_decisions_recent (decided_at,id),
+    INDEX idx_decisions_subject (subject_user_id,decided_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS search_logs (
     -- One ID per intentional search. Reusing it cannot create a second search.
     id CHAR(36) PRIMARY KEY,

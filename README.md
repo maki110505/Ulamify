@@ -83,9 +83,11 @@ Phase 8 adds `PUT /api/reviews/:id` with `{rating,text}` and `DELETE /api/review
 
 Phase 9 provides `/admin` with paginated report history and searchable accounts. Members can report recipes and reviews. Admins can dismiss reports or remove the reported content while retaining the original excerpt, moderator, note and resolution time. Repeating the same decision is safe. Conflicting decisions return 409. Reporter identities are visible only in the administrator queue.
 
-Create your own registered account, then grant it administrator access locally with `npm.cmd run admin:grant -w server -- your_username`. The command invalidates existing sessions for newly promoted accounts. Log in again and open `/admin`, or choose Moderation from the navigation.
+Create a registered account, then grant it administrator access locally with `npm.cmd run admin:grant -w server -- your_username`. Sign in to the Moderation Desk at `/admin/login`. The desk has its own HttpOnly session cookie scoped to `/api/admin`. A member and an administrator can use separate tabs on the same host and sign out independently.
 
-Admin API endpoints are `GET /api/admin/reports?status=open&page=1`, `PATCH /api/admin/reports/:id` with `{decision:"dismiss"|"remove",note}`, `GET /api/admin/users?q=&page=1`, and `PATCH /api/admin/users/:id/ban` with `{isBanned:true|false}`. Bans delete sessions and block login. Existing content remains available for moderation. The active administrator cannot ban their own account.
+Existing databases need `npm.cmd run db:moderation -w server` once. The migration imports previous report decisions and creates storage for new decisions, including bans and unbans. Fresh installations include the table in schema.sql. Previous ban reasons and dates were never recorded.
+
+Desk authentication uses `POST /api/admin/login`, `GET /api/admin/me` and `POST /api/admin/logout`. Protected reads include `GET /api/admin/overview`, `GET /api/admin/reports?status=open&page=1`, `GET /api/admin/users?q=&page=1` and `GET /api/admin/history?page=1` with optional `userId`. Resolve a report with `PATCH /api/admin/reports/:id` and `{decision:"dismiss"|"remove",note}`. Change an account's status with `PATCH /api/admin/users/:id/ban` and `{isBanned:true|false,reason}`. Bans revoke all sessions for the affected account. An administrator cannot ban their own account.
 
 Profiles expose public details and recipes. Members can edit their display name, location and bio through their own profile or `PATCH /api/users/me`. Favorites belong to the signed-in account and are absent from public profiles. `POST /api/reviews/:id/reports` accepts the same reason/details body as recipe reports.
 

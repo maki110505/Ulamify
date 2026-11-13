@@ -41,9 +41,9 @@ async function verifyConnection() {
   }
 }
 
-function provision(sessionsOnly = false) {
+function provision(migration) {
   // A restricted alphabet also keeps the generated value safe in the SQL literal.
-  if (!sessionsOnly && !/^[A-Za-z0-9!_-]{24,128}$/.test(env.DB_PASSWORD)) {
+  if (!migration && !/^[A-Za-z0-9!_-]{24,128}$/.test(env.DB_PASSWORD)) {
     throw new Error('For local setup, use a 24–128 character DB_PASSWORD containing letters, digits, !, _ or -.');
   }
   const installedClient = join(process.env.ProgramFiles || 'C:/Program Files', 'MySQL', 'MySQL Server 8.0', 'bin', 'mysql.exe');
@@ -54,7 +54,7 @@ function provision(sessionsOnly = false) {
   const result = spawnSync(client, [
     '--no-defaults', '--protocol=TCP', '--host=127.0.0.1', `--port=${port}`,
     '--user=root', '--password', '--batch', '--skip-reconnect',
-  ], {stdio: ['pipe', 'inherit', 'inherit'], input: sessionsOnly ? readFileSync(new URL('../database/sessions.sql', import.meta.url), 'utf8') : `
+  ], {stdio: ['pipe', 'inherit', 'inherit'], input: migration ? readFileSync(new URL('../database/' + migration + '.sql', import.meta.url), 'utf8') : `
     CREATE DATABASE IF NOT EXISTS ulamify CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
     CREATE USER 'ulamify_app'@'127.0.0.1' IDENTIFIED BY '${env.DB_PASSWORD}';
     GRANT SELECT, INSERT, UPDATE, DELETE ON ulamify.* TO 'ulamify_app'@'127.0.0.1';
@@ -70,13 +70,14 @@ try {
   }
   try {
     await verifyConnection();
-    if (process.argv.includes('--sessions')) {
-      provision(true);
+    const migration = ['sessions', 'moderation'].find(name => process.argv.includes('--' + name));
+    if (migration) {
+      provision(migration);
       const connection = await mysql.createConnection(options);
       try {
-        await connection.query('SELECT sid_hash,expires_at FROM sessions LIMIT 0');
+        await connection.query(migration === 'sessions' ? 'SELECT sid_hash,expires_at FROM sessions LIMIT 0' : 'SELECT id,reason FROM moderation_decisions LIMIT 0');
       } finally { await connection.end(); }
-      console.log('Session table ready.');
+      console.log(migration === 'sessions' ? 'Session table ready.' : 'Moderation history ready.');
     }
   } catch (error) {
     const initialSetup = ['ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'ER_DBACCESS_DENIED_ERROR'].includes(error.code);

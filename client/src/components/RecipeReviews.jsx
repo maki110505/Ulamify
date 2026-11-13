@@ -31,7 +31,10 @@ export function RecipeReviews({recipe, onChanged}) {
     setBusy(true);
     setError(null);
     try {
-      if (mode === 'delete') await send('/reviews/' + selected.id, 'DELETE');
+      if (mode === 'delete') {
+        const reason = new FormData(event.currentTarget).get('reason');
+        await send('/reviews/' + selected.id, 'DELETE', reason ? {reason} : undefined);
+      }
       else if (mode === 'edit') await send('/reviews/' + selected.id, 'PUT', {rating, text});
       else await send('/recipes/' + recipe.id + '/reviews', 'POST', {rating, text});
       setMode(null);
@@ -62,7 +65,8 @@ export function RecipeReviews({recipe, onChanged}) {
     {mode && <Modal title={mode === 'delete' ? 'Delete this review?' : mode === 'edit' ? 'Edit your review' : 'How did it turn out?'} onClose={close}>
       <form className="stack-form" onSubmit={submit}>
         <p className="muted">{recipe.title}</p>
-        {mode === 'delete' ? <p>Your review and rating will be removed. The recipe’s average and Trusted badge will update.</p> : <>
+        {mode === 'delete' ? <><p>The review and rating will be removed. The recipe’s average and Trusted badge will update.</p>
+          {selected.userId !== user?.id && <InputField label="Reason for removal" name="reason" multiline required maxLength={1000} />}</> : <>
           <fieldset className="rating-field" disabled={busy}><legend>Your rating</legend><div>
             {[1, 2, 3, 4, 5].map(value => <label className={rating === value ? 'is-selected' : ''} key={value}>
               <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => setRating(value)} />

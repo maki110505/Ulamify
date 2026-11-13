@@ -3,7 +3,9 @@ export async function api(path, options = {}) {
   let response;
   try {response = await fetch(`${base}/api${path}`, {credentials: 'include', ...options, headers: {...(options.body ? {'Content-Type': 'application/json'} : {}), ...options.headers}});}
   catch (error) {if (error.name === 'AbortError') throw error; throw new Error('We couldn’t reach the kitchen. Check your connection and try again.');}
-  if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('ulamify:unauthorized'));
+  if (response.status === 401 && !path.startsWith('/auth/') && path !== '/admin/login') {
+    window.dispatchEvent(new Event(path.startsWith('/admin/') ? 'ulamify:desk-unauthorized' : 'ulamify:unauthorized'));
+  }
   let result;
   try {result = await response.json();}
   catch {

@@ -9,6 +9,39 @@ const recipe = {
   ingredients: [{name: 'egg', quantity: '2 pieces'}], steps: [{title: 'Cook', text: 'Cook until set.'}], reviews: [],
 };
 
+test('Browse filters as you type and previews only the dish you choose', async ({page}) => {
+  const dishes = [
+    {...recipe, id: 'adobo', title: 'Chicken adobo'},
+    {...recipe, id: 'tinola', title: 'Chicken tinola'},
+    {...recipe, id: 'pancit', title: 'Pancit guisado'},
+  ];
+  await page.route('**/api/recipes?sort=recent', route => route.fulfill({json: {success: true, data: dishes}}));
+  await page.route('**/api/recipes/tinola', route => route.fulfill({json: {success: true, data: dishes[1]}}));
+  await page.goto('/browse');
+  const search = page.getByRole('searchbox');
+  const preview = page.getByRole('article', {name: 'Chicken tinola'});
+  const open = page.getByRole('link', {name: /Open recipe/});
+  await expect(page.getByRole('button', {name: /Pancit guisado/})).toBeVisible();
+  await expect(open).toHaveCount(0);
+  await search.pressSequentially('ch');
+  await expect(page.getByRole('heading', {name: '2 matching recipes'})).toBeVisible();
+  await expect(open).toHaveCount(0);
+  await page.getByRole('button', {name: /Chicken tinola/}).click();
+  await expect(preview.getByRole('heading')).toBeFocused();
+  await search.fill('tinol');
+  await expect(page.getByRole('heading', {name: '1 matching recipe'})).toBeVisible();
+  await expect(open).toHaveCount(0);
+  await search.fill('xyz');
+  await expect(page.getByRole('heading', {name: 'No matching recipes.'})).toBeVisible();
+  await search.fill('tinola');
+  await search.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(preview).toBeVisible();
+  await open.click();
+  await expect(page).toHaveURL(/\/recipes\/tinola$/);
+  await expect(page.getByRole('heading', {level: 1, name: 'Chicken tinola'})).toBeVisible();
+});
+
 test('homepage renders API content with loading, retry and empty states', async ({page}) => {
   let release;
   const gate = new Promise(resolve => {release = resolve;});

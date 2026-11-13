@@ -39,11 +39,10 @@ export function Community() {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     setParams(values, {replace: true});
   }
-  if (result.loading) return <div className="section"><Loading /></div>;
-  if (result.error) return <div className="section"><ErrorState error={result.error} retry={result.reload} /></div>;
   const data = result.data;
   return <div className="section dashboard-page">
     <Heading eyebrow="Community / Dashboard" title="What’s cooking?" description="Recipe and ingredient activity from the Ulamify community." />
+    {result.loading ? <Loading /> : result.error ? <ErrorState error={result.error} retry={result.reload} /> : <>
     <dl className="community-totals">
       {[['Recipes shared', data.recipeCount], ['Cook profiles', data.cookCount], ['Ingredient searches', data.searchCount]].map(([label, count]) =>
         <div key={label}><dt className="eyebrow">{label}</dt><dd>{count}</dd></div>)}
@@ -87,5 +86,6 @@ export function Community() {
         <Link to={'/recipes/' + recipe.id} key={recipe.id}>{recipe.title} · {recipe.author.displayName}</Link>)
         : <p className="muted">The first published recipes will appear here.</p>}
     </section>
+    </>}
   </div>;
 }

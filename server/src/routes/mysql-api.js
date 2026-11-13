@@ -16,6 +16,7 @@ const signupSchema = registerSchema.extend({
 });
 const recipeFilters = filtersSchema.extend({category: z.string().trim().max(60).optional()});
 const reviewSchema = z.object({rating: z.number().int().min(1).max(5), text: z.string().trim().min(5).max(2000)});
+const deletionReason = z.string().trim().min(1).max(1000).optional();
 const reportSchema = z.object({reason: z.enum(['Spam','Image ownership','Harassment','Other']), details: z.string().trim().max(2000).default('')});
 const dashboardFilters = z.object({
   maxCost: z.coerce.number().min(0).max(100000).optional(),
@@ -66,18 +67,28 @@ export function createMysqlApi(store) {
     await startSession(req, user);
     ok(res, publicUser(user), 201);
   });
-  api.post('/auth/login', authLimit, async (req, res) => {
+  api.post(['/auth/login', '/admin/login'], authLimit, async (req, res) => {
     const input = credentials.parse(req.body);
     const user = await store.userByEmail(input.email);
     const valid = user?.password_hash ? await bcrypt.compare(input.password, user.password_hash) : (await bcrypt.hash(input.password, 12), false);
     if (!valid) throw new HttpError(401, 'Email or password is incorrect.');
     if (user.is_banned) throw new HttpError(403, 'This account is banned.');
+    if (/^\/admin\//i.test(req.path) && user.role !== 'admin') throw new HttpError(403, 'Administrator access is required.');
     await startSession(req, user);
     ok(res, publicUser(user));
   });
-  api.post('/auth/logout', (req, res, next) => req.session.destroy(error => {
+  api.get('/admin/me', async (req, res) => {
+    const user = req.session.userId ? await store.userById(req.session.userId) : null;
+    if (user?.role === 'admin' && !user.is_banned) return ok(res, publicUser(user));
+    if (req.session.userId) {
+      await new Promise((resolve, reject) => req.session.destroy(e => e ? reject(e) : resolve()));
+      req.clearLoginCookie();
+    }
+    ok(res, null);
+  });
+  api.post(['/auth/logout', '/admin/logout'], (req, res, next) => req.session.destroy(error => {
     if (error) return next(error);
-    res.clearCookie('ulamify.sid', {path: '/', sameSite: 'lax', httpOnly: true});
+    req.clearLoginCookie();
     ok(res, null);
   }));
   api.get('/ingredients', async (req, res) => {
@@ -134,7 +145,7 @@ export function createMysqlApi(store) {
     ok(res, await findRecipe(req.params.id));
   });
   api.delete('/recipes/:id', signedIn, async (req, res) => {
-    await store.deleteRecipe(req.params.id, req.user);
+    await store.deleteRecipe(req.params.id, req.user, deletionReason.parse(req.body?.reason));
     ok(res, null);
   });
   api.get('/favorites', signedIn, async (req, res) => {
@@ -159,7 +170,7 @@ export function createMysqlApi(store) {
     ok(res, await store.updateReview(req.params.id, req.user.id, reviewSchema.parse(req.body)));
   });
   api.delete('/reviews/:id', signedIn, async (req, res) => {
-    await store.deleteReview(req.params.id, req.user);
+    await store.deleteReview(req.params.id, req.user, deletionReason.parse(req.body?.reason));
     ok(res, null);
   });
   api.post('/recipes/:id/reports', signedIn, contributionLimit, async (req, res) => {
@@ -167,6 +178,12 @@ export function createMysqlApi(store) {
   });
   api.post('/reviews/:id/reports', signedIn, contributionLimit, async (req, res) => {
     ok(res, await moderation.report('review', req.params.id, req.user.id, reportSchema.parse(req.body)), 201);
+  });
+  api.get('/admin/overview', signedIn, requireAdmin, async (req, res) => ok(res, await moderation.overview()));
+  api.get('/admin/history', signedIn, requireAdmin, async (req, res) => {
+    const page = z.coerce.number().int().min(1).max(100000).default(1).parse(req.query.page);
+    const userId = z.string().min(1).max(64).optional().parse(req.query.userId);
+    ok(res, await moderation.history(page, userId));
   });
   api.get('/admin/reports', signedIn, requireAdmin, async (req, res) => {
     const input = z.object({status: z.enum(['open','dismissed','removed','all']).default('open'), page: z.coerce.number().int().min(1).max(100000).default(1)}).parse(req.query);
@@ -181,8 +198,8 @@ export function createMysqlApi(store) {
     ok(res, await moderation.users(input.q, input.page));
   });
   api.patch('/admin/users/:id/ban', signedIn, requireAdmin, async (req, res) => {
-    const input = z.object({isBanned: z.boolean()}).parse(req.body);
-    ok(res, await moderation.ban(req.params.id, input.isBanned, req.user));
+    const input = z.object({isBanned: z.boolean(), reason: z.string().trim().min(1).max(1000)}).parse(req.body);
+    ok(res, await moderation.ban(req.params.id, input.isBanned, req.user, input.reason));
   });
   api.patch('/users/me', signedIn, async (req, res) => {
     const input = z.object({displayName: z.string().trim().min(2).max(60), location: z.string().trim().max(100), bio: z.string().trim().max(500)}).parse(req.body);

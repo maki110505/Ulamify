@@ -78,6 +78,7 @@ test('MySQL recipe CRUD enforces ownership, preserves complete edits and permits
     assert.equal(savedReport.recipe_id, null);
     assert.equal(savedReport.target_excerpt, edited.title);
   } finally {
+    if (recipeId) await pool.execute('DELETE FROM moderation_decisions WHERE target_id=?', [recipeId]);
     if (reportId) await pool.execute('DELETE FROM reports WHERE id=?', [reportId]);
     if (recipeId) await pool.execute('DELETE FROM recipes WHERE id=?', [recipeId]);
     for (const {email} of accounts) await pool.execute('DELETE FROM users WHERE email=?', [email]);

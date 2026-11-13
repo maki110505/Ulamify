@@ -22,7 +22,7 @@
 }
 
 @layer base {
-  html { @apply scroll-smooth; }
+  html { @apply scroll-smooth; scrollbar-gutter: stable; }
   body { @apply m-0 bg-paper font-sans text-base leading-[1.5625] text-ink antialiased; font-variation-settings: "opsz" 14; }
   h1, h2, h3 { @apply font-display font-normal text-ink; font-variation-settings: "SOFT" 0, "WONK" 1; }
   h1 { @apply text-[52px] leading-[60px]; }
@@ -45,10 +45,38 @@
   legend { @apply mb-3 text-sm; }
   main:focus { @apply outline-none; }
   main { overflow-wrap: anywhere; }
+  main:has(.loading) { min-height: 100svh; }
   ::selection { @apply bg-calamansi text-forest; }
 }
 
 @layer components {
+  .desk-shell { @apply flex min-h-dvh flex-col bg-paper; }
+  .desk-inner { @apply mx-auto w-full max-w-[1440px] px-5 sm:px-10 lg:px-16; }
+  .desk-mast { @apply bg-forest text-paper; }
+  .desk-top { @apply flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4; }
+  .desk-brand { @apply inline-flex items-center gap-4; }
+  .desk-brand > span:last-child { @apply border-l border-paper/40 pl-4 text-sm font-medium; }
+  .desk-tools { @apply flex flex-wrap items-center gap-x-6 gap-y-1 text-sm; }
+  .desk-tools a,.desk-tools button { @apply inline-flex min-h-11 items-center underline-offset-4 hover:underline; }
+  .desk-nav { @apply flex flex-wrap gap-x-5 border-t border-paper/20 sm:gap-x-8; }
+  .desk-nav a { @apply inline-flex min-h-12 items-center border-b-[3px] border-transparent pt-[3px] text-sm; }
+  .desk-nav a[aria-current="page"] { @apply border-calamansi font-bold text-calamansi; }
+  .desk-mast :focus-visible { @apply outline-calamansi; }
+  .desk-body { @apply flex flex-col gap-7 py-8 sm:gap-9 sm:py-12; }
+  .desk-kicker { @apply font-sans text-xs font-bold uppercase tracking-wider text-muted; }
+  .desk-columns { @apply grid items-start gap-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16; }
+  .desk-section-title { @apply flex flex-wrap items-center justify-between gap-3; }
+  .desk-count { @apply rounded-sm bg-soft px-3 py-1 text-sm font-bold; }
+  .desk-count.waiting { @apply bg-amber-100 text-amber-900; }
+  .desk-detail { @apply flex min-w-0 flex-col items-start gap-4 border-t-2 border-ink bg-white/50 p-5 sm:p-7; }
+  .desk-link { @apply inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4; }
+  .desk-entry { @apply mt-4 flex w-full flex-col gap-2 border-t border-line pt-4; }
+  .desk-record { @apply flex min-h-14 w-full flex-col items-start gap-1 border-t border-line px-4 py-3 text-left hover:bg-soft; }
+  .desk-record[aria-pressed="true"] { @apply bg-soft shadow-[inset_3px_0_var(--color-ink)]; }
+  .desk-quote { @apply w-full border-l-2 border-line pl-4 font-display text-2xl; }
+  .desk-login-main { @apply grid flex-1 place-items-center px-6 py-12; }
+  .desk-signin { @apply w-full max-w-[420px] border-t-2 border-ink pt-6; }
+  .desk-signin h1 { @apply mb-8 mt-2 text-[clamp(2rem,5vw,2.85rem)] leading-tight; }
   .section { @apply mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-16 py-16; }
   .small { @apply text-sm leading-[21px]; }
   .muted { @apply text-muted; }
@@ -159,9 +187,8 @@
   .browse-feature { @apply flex min-w-0 flex-col items-start gap-5; }
   .browse-feature img { @apply h-[390px] w-full object-cover; }
   .browse-index { @apply flex min-w-0 flex-col gap-6; }
-  .index-row { @apply grid grid-cols-[192px_minmax(0,1fr)] gap-6 border-b border-line pb-6; }
-  .index-row img { @apply h-[142px] w-full object-cover; }
-  .index-row > div { @apply flex min-w-0 flex-col items-start gap-2; }
+  .browse-choice { @apply flex w-full flex-col items-start gap-1 px-3 py-4 text-left hover:bg-soft; }
+  .browse-choice[aria-pressed="true"] { @apply bg-soft shadow-[inset_3px_0_var(--color-ink)]; }
   .recipe-intro { @apply gap-6; }
   .recipe-title { @apply max-w-[1000px] text-[64px] leading-[70px]; }
   .recipe-byline { @apply flex flex-wrap items-center justify-between gap-6; }
@@ -309,7 +336,6 @@
   .recipe-row { @apply grid-cols-[140px_minmax(0,1fr)_100px] gap-4; }
   .recipe-match > strong { @apply text-[36px] leading-[44px]; }
   .editorial-pair, .browse-editorial, .dashboard-columns, .editor-layout, .cookbook { @apply gap-10; }
-  .index-row { @apply grid-cols-[140px_minmax(0,1fr)] gap-4; }
   .auth-layout { @apply gap-10; }
   .auth-form { @apply px-0; }
   .owner-row { @apply grid-cols-[160px_minmax(0,1fr)_auto] gap-6; }
@@ -397,13 +423,7 @@
   .match-explainer { @apply p-5; }
   .collection-tabs { @apply gap-2 overflow-x-auto pb-6; }
   .collection-tabs .button { @apply px-4 text-sm; }
-  .browse-search { @apply gap-2; }
-  .browse-search .button { @apply px-5; }
   .browse-feature img { @apply h-[260px]; }
-  .index-row { @apply grid-cols-[110px_minmax(0,1fr)] gap-4; }
-  .index-row img { @apply h-[120px]; }
-  .index-row h3 { @apply text-[23px] leading-[29px]; }
-  .index-row p { @apply text-xs; }
   .recipe-intro { @apply pb-8; }
   .recipe-title { @apply text-[36px] leading-[44px]; }
   .recipe-byline { @apply flex-col items-start gap-4; }

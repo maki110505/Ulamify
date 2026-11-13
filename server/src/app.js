@@ -23,9 +23,21 @@ export function createApp({store, pool, secret = process.env.SESSION_SECRET || r
   // The Vite proxy preserves Origin. Every browser mutation must originate
   // from our own UI; SameSite cookies provide an additional CSRF boundary.
   app.use('/api', (req, res, next) => {res.setHeader('Cache-Control', 'no-store'); if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !origins.includes(req.get('origin'))) return next(new HttpError(403, 'This request did not come from Ulamify.')); next();});
-  app.use(session({name: 'ulamify.sid', secret, resave: false, saveUninitialized: false,
+  const sessionOptions = {secret, resave: false, saveUninitialized: false,
+    cookie: {httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: SESSION_MAX_AGE}};
+  // express-session attaches its cookie generator to the store instance.
+  // Separate instances share the database while retaining their own cookie paths.
+  const memberSession = session({...sessionOptions, name: 'ulamify.sid',
+    ...(database ? {store: new MysqlSessionStore(database)} : {})});
+  const deskSession = session({...sessionOptions, name: 'ulamify.desk.sid', secret: 'desk:' + secret,
     ...(database ? {store: new MysqlSessionStore(database)} : {}),
-    cookie: {httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: SESSION_MAX_AGE}}));
+    cookie: {...sessionOptions.cookie, path: '/api/admin'}});
+  app.use((req, res, next) => {
+    const desk = /^\/api\/admin(?:\/|$)/i.test(req.path);
+    req.clearLoginCookie = () => res.clearCookie(desk ? 'ulamify.desk.sid' : 'ulamify.sid',
+      {path: desk ? '/api/admin' : '/', httpOnly: true, sameSite: 'lax'});
+    return (desk ? deskSession : memberSession)(req, res, next);
+  });
   // The memory adapter is injected explicitly by the original isolated unit tests.
   // Normal application startup always uses MySQL.
   if (store) app.use('/api', createApi(store));

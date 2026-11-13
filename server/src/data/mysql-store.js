@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { HttpError } from '../middleware/errors.js';
 import { normalizeIngredient } from '../services/matching.js';
+import { recordDecision } from './decisions.js';
 
 export function publicUser(row) {
   return {id: row.id, displayName: row.display_name, username: row.username,
@@ -93,14 +94,16 @@ export function createMysqlStore(pool) {
     });
     return recipeId;
   }
-  async function deleteRecipe(id, actor) {
+  async function deleteRecipe(id, actor, reason = 'No reason supplied.') {
     return transaction(async connection => {
-      const [[recipe]] = await connection.execute('SELECT author_id FROM recipes WHERE id=? FOR UPDATE', [id]);
+      const [[recipe]] = await connection.execute('SELECT author_id,title FROM recipes WHERE id=? FOR UPDATE', [id]);
       if (!recipe) throw new HttpError(404, 'This recipe is no longer here.');
       if (recipe.author_id !== actor.id && actor.role !== 'admin') {
         throw new HttpError(403, 'Only the owner or an administrator can delete this recipe.');
       }
       // Foreign keys remove ingredients, steps, reviews and favorites.
+      if (recipe.author_id !== actor.id) await recordDecision(connection, {action: 'removed', type: 'recipe',
+        targetId: id, subjectId: recipe.author_id, actor, label: recipe.title, recipeTitle: recipe.title, reason});
       // Reports retain their original target ID and excerpt for moderation.
       await connection.execute('DELETE FROM recipes WHERE id=?', [id]);
     });
@@ -155,11 +158,13 @@ export function createMysqlStore(pool) {
     }
     return {id, userId, ...input};
   }
-  async function deleteReview(id, actor) {
+  async function deleteReview(id, actor, reason = 'No reason supplied.') {
     return transaction(async connection => {
-      const [[review]] = await connection.execute('SELECT user_id FROM reviews WHERE id=? FOR UPDATE', [id]);
+      const [[review]] = await connection.execute('SELECT v.user_id,v.body,r.title FROM reviews v JOIN recipes r ON r.id=v.recipe_id WHERE v.id=? FOR UPDATE', [id]);
       if (!review) throw new HttpError(404, 'This review is no longer here.');
       if (review.user_id !== actor.id && actor.role !== 'admin') throw new HttpError(403, 'Only the author or an administrator can delete this review.');
+      if (review.user_id !== actor.id) await recordDecision(connection, {action: 'removed', type: 'review',
+        targetId: id, subjectId: review.user_id, actor, label: review.body, recipeTitle: review.title, reason});
       await connection.execute('DELETE FROM reviews WHERE id=?', [id]);
     });
   }

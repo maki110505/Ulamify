@@ -5,7 +5,7 @@ export function createAuth(store) {
     const user = req.session.userId ? await store.userById(req.session.userId) : null;
     if (!user || user.is_banned) {
       await new Promise((resolve, reject) => req.session.destroy(e => e ? reject(e) : resolve()));
-      res.clearCookie('ulamify.sid', {path: '/', sameSite: 'lax', httpOnly: true});
+      req.clearLoginCookie();
       throw new HttpError(user?.is_banned ? 403 : 401, user?.is_banned ? 'This account is banned.' : 'Log in to continue.');
     }
     // Read current permissions from the database on every protected request.

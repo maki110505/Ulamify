@@ -5,7 +5,7 @@ import { send } from '../lib/api';
 import { Button, FormError, InputField, Modal } from './ui';
 
 export function ReportButton({type, id, title}) {
-  const {user} = useAuth();
+  const {user, ready} = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -33,7 +33,7 @@ export function ReportButton({type, id, title}) {
   const close = () => {if (!busy) setOpen(false);};
   return <>
     {sent ? <p className="small muted" role="status">Your report has been sent to the moderators.</p>
-      : <Button variant="ghost" className="text-button" onClick={show}>Report {type === 'recipe' ? 'this recipe' : 'review'}</Button>}
+      : <Button variant="ghost" className="text-button" disabled={!ready} onClick={show}>Report {type === 'recipe' ? 'this recipe' : 'review'}</Button>}
     {open && <Modal title={type === 'recipe' ? 'Report this recipe' : 'Report review'} onClose={close}>
       <form className="stack-form" onSubmit={submit}>
         <p className="muted">{title}</p>

@@ -24,7 +24,7 @@ function PageEffects() {
   const {pathname} = useLocation();
   useEffect(() => {
     const titles = {'/': 'Sahog mo, ulam mo.', '/find': 'Find your next ulam', '/browse': 'The recipe journal', '/community': 'Community kitchen', '/saved': 'Saved recipes', '/login': 'Welcome home', '/register': 'Create an account', '/share': 'Share your recipe', '/my-recipes': 'Your kitchen', '/admin': 'Moderation Desk', '/admin/login': 'Administrator sign-in'};
-    document.title = `Ulamify — ${titles[pathname] || 'From our home kitchens'}`;
+    document.title = pathname === '/' ? 'Ulamify' : `Ulamify — ${titles[pathname] || 'From our home kitchens'}`;
     const observer = new IntersectionObserver(entries => {for (const entry of entries) if (entry.isIntersecting) {entry.target.classList.add('is-visible'); observer.unobserve(entry.target);}}, {threshold: 0.08});
     document.querySelectorAll('.home-community').forEach(node => observer.observe(node));
     return () => observer.disconnect();

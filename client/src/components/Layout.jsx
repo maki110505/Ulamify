@@ -18,5 +18,12 @@ export function Layout() {
     window.scrollTo({top: 0, left: 0, behavior: 'instant'});
     document.getElementById('main-content')?.focus({preventScroll: true});
   }, [location.pathname]);
-  return <><a className="skip-link" href="#main-content">Skip to content</a><Header /><main id="main-content" tabIndex={-1}><Outlet /></main><Footer /></>;
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <Header />
+      <main id="main-content" className="grow" tabIndex={-1}><Outlet /></main>
+      <Footer />
+    </div>
+  );
 }

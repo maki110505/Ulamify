@@ -1,0 +1,159 @@
+# Ulamify project handoff
+
+**Tagline:** Sahog mo, ulam mo.  
+**Purpose:** A Filipino recipe sharing website that helps people cook with ingredients they already have.
+
+This document summarizes the current project, how to run it, key technical decisions, and pending work. The existing [README.md](README.md) contains detailed setup and testing instructions.
+
+## Summary
+
+Ulamify is a React recipe platform for finding Filipino dishes by pantry ingredients and sharing recipes. Visitors can browse and search recipes, compare ingredient matches, and follow cooking steps. Members can publish and manage recipes, save favorites, rate and review recipes, and report content. Admins use a dedicated Moderation Desk.
+
+The interface follows the project’s Figma design, using a warm paper background, forest green, calamansi accents, Fraunces and DM Sans typography, and bundled recipe photographs.
+
+## Implemented features
+
+### Public and member site
+
+- Responsive home, Find, Browse, recipe detail, guided cooking, Community, favorites, profiles, login, and registration.
+- Ingredient aliases such as bawang and garlic, duplicate removal, match percentages, and missing-ingredient lists.
+- Browse search filters the list as the visitor types. Selecting a result opens its preview, then the full recipe.
+- Recipe filters for category, cost, cooking time, rating, and recency.
+- Member registration and login, profile editing, favorites, and own-recipe management.
+- Recipe create, edit, and delete with ownership checks. Saving a recipe with ingredients and steps uses a database transaction. Recipe drafts are saved in browser storage.
+- Reviews with one review per cook per recipe. Authors can edit or delete their own reviews.
+- The Trusted badge requires five reviews and an unrounded average of at least 4.0.
+- Reports for recipes and reviews.
+- Dashboard for recent and top rated recipes, popular searched ingredients, and budget/time-limited picks.
+
+### Admin Moderation Desk
+
+- Centered administrator sign-in at /admin/login and a dedicated interface at /admin.
+- Overview, Reports, Accounts, and History sections with forest-green navigation.
+- Overview displays open reports, the age of the oldest open report, the next reports, and the latest decision.
+- Selecting a report opens evidence beside the report list, with the reported content, reason, reporter explanation, and related recipe.
+- Admins can dismiss reports, remove reported content, and ban or unban accounts with a recorded reason.
+- Admin and member sessions use separate HTTP-only cookies, so different accounts can stay signed in to separate tabs in the same browser.
+- Decision history records report decisions and account bans/unbans. The moderation migration imports existing report decisions. Previous versions did not record ban history.
+- Server routes enforce admin permissions. An admin cannot ban their own account.
+
+### Data and limits
+
+- MySQL stores accounts, recipes, normalized ingredients and aliases, recipe ingredients, ordered steps, reviews, favorites, reports, search logs, sessions, and moderation decisions.
+- The seed contains 15 Filipino recipes with ingredients, estimated cost, cooking time, categories, and instructions. Some added recipes use a temporary app-icon image fallback.
+- Attribution-only sample cooks have no login credentials.
+- Pantry selections and recipe drafts use browser local storage. Search activity is stored in MySQL.
+- Recipe photos are bundled. User image uploads are not implemented.
+
+## Technology and folder structure
+
+| Area | Stack |
+|---|---|
+| Client | React, Vite, Tailwind CSS, React Router |
+| Server | Node.js, Express, nodemon for development |
+| Database | MySQL 8, InnoDB, utf8mb4_unicode_ci |
+| Authentication | bcrypt, Express sessions, HttpOnly cookies, MySQL session store |
+| Tests | Node test runner, MySQL API tests, Playwright browser tests |
+
+- client/src/components contains navigation, forms, recipe and report controls.
+- client/src/context contains account, pantry, and saved-recipe state.
+- client/src/pages contains the visitor, member, and admin pages.
+- client/src/styles.css contains Tailwind theme tokens and responsive styling.
+- client/e2e contains Playwright tests.
+- server/database contains schema, seed data, queries, and migrations.
+- server/src/data contains MySQL repositories, dashboard, and moderation logic.
+- server/src/db contains the MySQL pool and session store.
+- server/src/routes contains API endpoints and validation.
+- server/src/services contains ingredient matching.
+- server/test contains unit and opt-in MySQL tests.
+- testing contains the Phase 12 report and captured results.
+- design contains Figma project notes.
+
+## Run locally
+
+In PowerShell:
+
+    cd C:\ulamify
+    npm.cmd install
+    npm.cmd run dev
+
+Local addresses:
+
+- Client: http://127.0.0.1:5173
+- API health: http://127.0.0.1:5000/api/health
+- Admin desk: http://127.0.0.1:5173/admin
+- Admin sign-in: http://127.0.0.1:5173/admin/login
+
+Set database credentials and a unique SESSION_SECRET in server/.env. Git ignores this private file. Use npm.cmd in PowerShell because the execution policy blocks npm.ps1. Follow README.md for database setup and granting a registered account admin access.
+
+## Main API groups
+
+All endpoints are under /api.
+
+| Group | Endpoints |
+|---|---|
+| Public data | GET /health, /recipes, /recipes/:id, /ingredients, /ingredients/aliases, /categories, /dashboard, /users/:id |
+| Member accounts | POST /auth/register, /auth/login, /auth/logout; GET /auth/me |
+| Recipes and profiles | GET /my/recipes; POST /recipes; PUT or DELETE /recipes/:id; PATCH /users/me |
+| Favorites and reviews | GET /favorites; POST or DELETE /favorites/:id; POST /recipes/:id/reviews; PUT or DELETE /reviews/:id |
+| Reports and searches | POST /recipes/:id/reports; POST /reviews/:id/reports; POST /searches |
+| Admin session | POST /admin/login, /admin/logout; GET /admin/me |
+| Admin moderation | GET /admin/overview, /admin/reports, /admin/users, /admin/history; PATCH /admin/reports/:id and /admin/users/:id/ban |
+
+Inputs are validated on the server. Queries are parameterized. Owner and administrator access is enforced in Express.
+
+## Database files and migrations
+
+- server/database/schema.sql creates a new database schema.
+- server/database/seed.sql supplies Filipino recipes and ingredient aliases.
+- server/database/queries.sql documents matching, Trusted status, ratings, and dashboard queries.
+- server/database/sessions.sql adds MySQL sessions to an existing database.
+- server/database/moderation.sql adds moderation history and imports prior report decisions.
+
+The local database has had the session and moderation migrations applied. The new moderation table was verified using the app database account. Other databases need the applicable migration run once as described in README.md.
+
+## Security notes
+
+- Git ignores .env files, dependencies, build outputs, and Playwright artifacts.
+- The MySQL app account has SELECT, INSERT, UPDATE, and DELETE privileges on the Ulamify database. Schema work uses the MySQL administrator.
+- Passwords are bcrypt hashed. MySQL stores a hash of each session ID.
+- Sessions expire after eight hours. Admin and member cookies have distinct names, signatures, and paths.
+- Mutations require an allowed Origin. Express uses Helmet, JSON body limits, and rate limits.
+- Production startup is disabled until HTTPS, production origins, and proxy settings are configured.
+
+## Tests and verification
+
+The Phase 12 report records 14 API/database tests and 20 desktop/mobile browser test executions passing. Four optional participant tasks are marked not performed. The recent Moderation Desk changes also passed all 14 API tests and desktop/mobile moderation tests.
+
+Commands:
+
+    npm.cmd test
+    npm.cmd run test:api
+    npm.cmd run build
+    npm.cmd run test:e2e
+
+See testing/test-report.md and testing/test-cases.csv. MySQL tests use the configured local database and clean up their fixture accounts and content.
+
+## Pending work
+
+The complete feature and accessibility upgrade sequence is in [UPGRADE-PLAN.md](UPGRADE-PLAN.md). It covers pantry results, shopping lists, Browse, recipe stories and photos, cooking tools, saved collections, password recovery, language support, performance, accessibility verification, and deployment.
+
+### Before public launch
+
+1. Phase 13 deployment is not complete. Choose and configure hosting for the frontend, persistent Express server, and hosted MySQL database.
+2. Configure production environment variables, verified database TLS, HTTPS cookies, trusted proxy settings, allowed origins, and health checks.
+3. Import schema and seed data to the hosted database, apply required migrations, and verify database access.
+4. Deploy and verify signup, separate member/admin sessions, recipe search, image loading, moderation actions, and database persistence.
+5. Add launch metadata, sitemap and robots settings, connect the domain to Google Search Console, and request indexing. Search discovery and ranking are not guaranteed.
+
+### Product and school project follow-up
+
+- Continue reviewing the pages. Fix any visual problems or bugs reported during use.
+- Replace temporary recipe image fallbacks and add secure image upload if desired.
+- Complete the four optional participant usability tasks if the school paper requires participant testing.
+- Add production monitoring and any additional account safeguards needed after selecting a host.
+
+## Project state
+
+Ulamify is a locally runnable, MySQL-backed recipe-sharing application with member features, a separate admin interface, and automated tests. GitHub contains an earlier checkpoint. Commit and push changes newer than that checkpoint when ready. Public deployment and search-engine visibility are pending.
+

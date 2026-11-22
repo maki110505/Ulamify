@@ -11,6 +11,7 @@
     "db:sessions": "node scripts/check-db.js --sessions",
     "db:moderation": "node scripts/check-db.js --moderation",
     "admin:grant": "node scripts/grant-admin.js",
+    "account:reset-password": "node scripts/reset-password.js",
     "test": "node --test",
     "test:mysql": "node scripts/run-mysql-checks.js"
   },

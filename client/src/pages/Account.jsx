@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AppContext';
-import { Button, ErrorState, FormError, InputField, Loading } from '../components/ui';
+import { Button, ErrorState, Form, FormError, InputField, Loading } from '../components/ui';
 export function RequireAccount({children}) {
   const {ready, user, authError, refreshSession} = useAuth(); const location = useLocation();
   if (!ready) return <div className="section"><Loading /></div>;
@@ -14,7 +14,7 @@ export default function Account({register = false}) {
   if (ready && user) return <Navigate to={next} replace />;
   async function submit(event) {
     event.preventDefault(); if (busy) return; setError(null); const values = Object.fromEntries(new FormData(event.currentTarget));
-    if (register && values.password !== values.confirmPassword) {setError(new Error('Your passwords don’t match.')); return;}
+    if (register && values.password !== values.confirmPassword) {setError(Object.assign(new Error('Your passwords don’t match.'), {fields: [{path: 'confirmPassword', message: 'Enter the same password again.'}]})); return;}
     setBusy(true); try {await authenticate(register ? 'register' : 'login', values); navigate(next, {replace: true});} catch (error) {setError(error);} finally {setBusy(false);}
   }
   return (
@@ -36,7 +36,7 @@ export default function Account({register = false}) {
             <p className="muted">Log in to your Ulamify kitchen.</p>
           </>
         )}
-        <form className="stack-form" onSubmit={submit}>{register && <InputField label="Display name" name="displayName" autoComplete="nickname" placeholder="What should we call you?" minLength={2} maxLength={60} required />}{register && <InputField label="Username" name="username" autoComplete="username" placeholder="Your unique kitchen name" minLength={3} maxLength={30} pattern="[a-zA-Z0-9_-]+" required help="Use 3–30 letters, numbers, underscores or hyphens." />}<InputField label="Email address" name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254} /><InputField label="Password" name="password" type={visible ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} placeholder={register ? 'Create a password' : 'Enter your password'} minLength={register ? 12 : 1} maxLength={72} required help={register ? 'Use at least 12 characters. A few unrelated words make a memorable password.' : undefined} /><button className="text-button small" type="button" onClick={() => setVisible(v => !v)} aria-pressed={visible}>{visible ? 'Hide password' : 'Show password'}</button>{register && <InputField label="Confirm password" name="confirmPassword" type={visible ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter your password" required maxLength={72} />}<FormError error={error} /><Button type="submit" disabled={busy}>{busy ? 'One moment…' : register ? 'Create my account →' : 'Log in →'}</Button><Link to={`/${register ? 'login' : 'register'}?next=${encodeURIComponent(next)}`}>{register ? 'Already have a kitchen? Log in' : 'New around here? Create an account'}</Link>{!register && <><hr /><Link to="/browse" className="small muted">Browse recipes without an account →</Link></>}</form>
+        <Form error={error} onError={setError} className="stack-form" onSubmit={submit}>{register && <InputField label="Display name" name="displayName" autoComplete="nickname" placeholder="What should we call you?" minLength={2} maxLength={60} required />}{register && <InputField label="Username" name="username" autoComplete="username" placeholder="Your unique kitchen name" minLength={3} maxLength={30} pattern="[a-zA-Z0-9_-]+" required help="Use 3–30 letters, numbers, underscores or hyphens." />}<InputField label="Email address" name="email" type="email" autoComplete={register ? "email" : "username"} placeholder="you@example.com" required maxLength={254} /><InputField label="Password" name="password" type={visible ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} placeholder={register ? 'Create a password' : 'Enter your password'} minLength={register ? 12 : 1} maxLength={72} required help={register ? 'Use at least 12 characters. A few unrelated words make a memorable password.' : undefined} /><button className="text-button small" type="button" onClick={() => setVisible(v => !v)} aria-pressed={visible}>{visible ? 'Hide password' : 'Show password'}</button>{register && <InputField label="Confirm password" name="confirmPassword" type={visible ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter your password" required maxLength={72} />}<FormError error={error} /><Button type="submit" disabled={busy}>{busy ? 'One moment…' : register ? 'Create my account →' : 'Log in →'}</Button><Link to={`/${register ? 'login' : 'register'}?next=${encodeURIComponent(next)}`}>{register ? 'Already have a kitchen? Log in' : 'New around here? Create an account'}</Link>{!register && <><Link to="/forgot-password">Forgot password?</Link><hr /><Link to="/browse" className="small muted">Browse recipes without an account →</Link></>}</Form>
       </section>
     </div>
   );

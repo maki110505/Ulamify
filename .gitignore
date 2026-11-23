@@ -15,6 +15,9 @@ dumps/
 *.sql.gz
 *.sql.zip
 *.dump
+# Local mail tools and inbox contents include private recovery links.
+.local-tools/
+.local-data/
 coverage/
 test-results/
 playwright-report/

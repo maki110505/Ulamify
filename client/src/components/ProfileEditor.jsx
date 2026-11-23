@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AppContext';
-import { Button, FormError, InputField, Modal } from './ui';
+import { Button, Form, FormError, InputField, Modal } from './ui';
 
 export function ProfileEditor({cook, onSaved}) {
   const {user, updateProfile} = useAuth();
@@ -21,12 +21,12 @@ export function ProfileEditor({cook, onSaved}) {
   }
   return <>
     <Button variant="secondary" onClick={() => {setError(null); setOpen(true);}}>Edit profile</Button>
-    {open && <Modal title="Edit your profile" onClose={close}><form className="stack-form" onSubmit={submit}>
+    {open && <Modal title="Edit your profile" onClose={close}><Form error={error} onError={setError} className="stack-form" onSubmit={submit}>
       <InputField label="Display name" name="displayName" defaultValue={cook.displayName} minLength={2} maxLength={60} required disabled={busy} />
       <InputField label="Location" name="location" defaultValue={cook.location} maxLength={100} disabled={busy} />
       <InputField label="About your kitchen" name="bio" defaultValue={cook.bio} multiline maxLength={500} disabled={busy} />
       <FormError error={error} /><Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</Button>
       <Button variant="ghost" onClick={close} disabled={busy}>Cancel</Button>
-    </form></Modal>}
+    </Form></Modal>}
   </>;
 }

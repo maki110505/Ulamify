@@ -75,6 +75,7 @@ In PowerShell:
 
     cd C:\ulamify
     npm.cmd install
+    npm.cmd run mail:setup -w server
     npm.cmd run dev
 
 Local addresses:
@@ -83,6 +84,7 @@ Local addresses:
 - API health: http://127.0.0.1:5000/api/health
 - Admin desk: http://127.0.0.1:5173/admin
 - Admin sign-in: http://127.0.0.1:5173/admin/login
+- Local recovery-email inbox: http://127.0.0.1:8025 (test capture; no Gmail delivery)
 
 Set database credentials and a unique SESSION_SECRET in server/.env. Git ignores this private file. Use npm.cmd in PowerShell because the execution policy blocks npm.ps1. Follow README.md for database setup and granting a registered account admin access.
 
@@ -138,7 +140,7 @@ See testing/test-report.md and testing/test-cases.csv. MySQL tests use the confi
 
 The complete feature and accessibility upgrade sequence is in [UPGRADE-PLAN.md](UPGRADE-PLAN.md). It covers pantry results, shopping lists, Browse, recipe stories and photos, cooking tools, saved collections, password recovery, language support, performance, accessibility verification, and deployment.
 
-Upgrade phase 1 has a recorded local baseline and shared accessibility fixes. See [the phase 1 review](testing/upgrade-1-review.md) for the checks performed and human evaluation still required. Upgrade phase 2 now provides clearer matches and missing-quantity review. See [the phase 2 review](testing/upgrade-2-review.md). Upgrade phase 3 now adds editable browser shopping lists with bought marks, copy and print. See [the phase 3 review](testing/upgrade-3-review.md). Upgrade phase 4 adds editorial discovery collections, clearer Browse previews, history and focus handling. See [the phase 4 review](testing/upgrade-4-review.md). Upgrade phase 5 adds optional regional variation and serving suggestions, author story presentation, editor preview, and compatibility for older updates and drafts. See [the phase 5 review](testing/upgrade-5-review.md). Upgrade phase 6 adds secure photo upload, replacement/removal, descriptions, photo-free recipes, and responsive images stored in MySQL. See [the phase 6 review](testing/upgrade-6-review.md). Upgrade phase 7 adds a cooking companion with text sizes, step-specific quantities, accessible navigation and an explicit page-local timer. See [the phase 7 review](testing/upgrade-7-review.md). Upgrade phase 8, private saved-recipe collections, is next.
+Upgrade phase 1 has a recorded local baseline and shared accessibility fixes. See [the phase 1 review](testing/upgrade-1-review.md) for the checks performed and human evaluation still required. Upgrade phase 2 now provides clearer matches and missing-quantity review. See [the phase 2 review](testing/upgrade-2-review.md). Upgrade phase 3 now adds editable browser shopping lists with bought marks, copy and print. See [the phase 3 review](testing/upgrade-3-review.md). Upgrade phase 4 adds editorial discovery collections, clearer Browse previews, history and focus handling. See [the phase 4 review](testing/upgrade-4-review.md). Upgrade phase 5 adds optional regional variation and serving suggestions, author story presentation, editor preview, and compatibility for older updates and drafts. See [the phase 5 review](testing/upgrade-5-review.md). Upgrade phase 6 adds secure photo upload, replacement/removal, descriptions, photo-free recipes, and responsive images stored in MySQL. See [the phase 6 review](testing/upgrade-6-review.md). Upgrade phase 7 adds a cooking companion with text sizes, step-specific quantities, accessible navigation and an explicit page-local timer. See [the phase 7 review](testing/upgrade-7-review.md). Upgrade phase 8 adds private saved-recipe collections with create/rename/delete, multi-collection membership and favorite cleanup. See [the phase 8 review](testing/upgrade-8-review.md). Upgrade phase 9 adds linked form errors, member/admin password recovery, credential-version session revocation and a local Mailpit inbox. See [the phase 9 review](testing/upgrade-9-review.md). Real provider delivery is a deployment task. Upgrade phase 10, Filipino and English language support, is next.
 
 ### Before public launch
 

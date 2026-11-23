@@ -13,6 +13,10 @@
     "db:stories": "node scripts/check-db.js --stories",
     "db:media": "node scripts/check-db.js --media",
     "db:cooking": "node scripts/check-db.js --cooking",
+    "db:collections": "node scripts/check-db.js --saved-collections",
+    "db:recovery": "node scripts/check-db.js --recovery",
+    "mail:setup": "node scripts/setup-mail.js",
+    "mail:dev": "node scripts/mail-dev.js",
     "media:prune": "node scripts/prune-media.js",
     "media:optimize": "node scripts/optimize-images.js",
     "admin:grant": "node scripts/grant-admin.js",
@@ -28,6 +32,7 @@
     "express-session": "^1.18.2",
     "helmet": "^8.1.0",
     "mysql2": "^3.24.6",
+    "nodemailer": "^10.6.1",
     "sharp": "^0.35.5",
     "zod": "^4.1.12"
   },

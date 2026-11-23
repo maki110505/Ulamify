@@ -71,6 +71,8 @@ try {
   try {
     await verifyConnection();
     const migrations = {
+      recovery: {check: 'SELECT u.auth_version,r.token_hash,r.destination,r.expires_at FROM users u LEFT JOIN password_resets r ON r.user_id=u.id LIMIT 0', ready: 'Password recovery storage ready.'},
+      'saved-collections': {check: 'SELECT c.id,c.name,m.recipe_id FROM saved_collections c LEFT JOIN saved_collection_recipes m ON m.collection_id=c.id AND m.user_id=c.user_id LIMIT 0', ready: 'Saved recipe collections ready.'},
       cooking: {check: 'SELECT recipe_id,step_no,ingredient_id,quantity FROM recipe_step_ingredients LIMIT 0', ready: 'Cooking ingredient links ready.'},
       sessions: {check: 'SELECT sid_hash,expires_at FROM sessions LIMIT 0', ready: 'Session table ready.'},
       moderation: {check: 'SELECT id,reason FROM moderation_decisions LIMIT 0', ready: 'Moderation history ready.'},

@@ -109,7 +109,7 @@ export function createModeration(store) {
       if (!user) throw new HttpError(404, 'This account could not be found.');
       if (id === actor.id && isBanned) throw new HttpError(400, 'Use another administrator account to manage a ban on your own account.');
       if (Boolean(user.is_banned) === isBanned) return {...publicUser(user), isBanned};
-      await connection.execute('UPDATE users SET is_banned=? WHERE id=?', [isBanned, id]);
+      await connection.execute('UPDATE users SET is_banned=?,auth_version=auth_version+? WHERE id=?', [isBanned, isBanned ? 1 : 0, id]);
       if (isBanned) await connection.execute('DELETE FROM sessions WHERE user_id=?', [id]);
       await recordDecision(connection, {action: isBanned ? 'banned' : 'unbanned', type: 'account',
         targetId: id, subjectId: id, actor, label: '@' + user.username, reason});

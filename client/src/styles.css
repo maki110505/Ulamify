@@ -103,6 +103,11 @@
   .form-error { @apply flex flex-col gap-2 border-l-2 border-danger bg-danger-soft p-4 text-danger; }
   .form-error ul { @apply list-inside list-disc text-sm; }
   .stack-form { @apply flex flex-col gap-6; }
+  .form-error a { @apply underline underline-offset-4; }
+  [aria-invalid='true'] { @apply border-danger; }
+  .recovery-form { @apply mx-auto flex w-full max-w-[480px] min-w-0 flex-col gap-6; }
+  .recovery-form h1 { @apply text-[40px] leading-tight; }
+  .recovery-form .notice { @apply min-w-0; }
   .stack-form > .button { @apply w-full; }
   .site-header { @apply flex h-[88px] w-full items-center gap-6 px-16; }
   .site-header > .wordmark { @apply w-60; }
@@ -279,6 +284,23 @@
   .auth-story > img { @apply w-full object-cover; }
   .auth-form { @apply flex min-w-0 flex-col gap-6 p-8; }
   .collection-rail { @apply flex flex-col items-start gap-6 bg-soft p-6; }
+  .saved-page .saved-collection-rail { @apply flex gap-4; }
+  .saved-collection-rail h2 { @apply text-2xl leading-8; }
+  .saved-collection-nav { @apply flex w-full min-w-0 flex-col gap-1; }
+  .saved-collection-nav .button { @apply min-h-11 w-full justify-between gap-4 px-3 py-3 text-left font-normal; }
+  .saved-collection-nav .button > span:first-child { @apply min-w-0; overflow-wrap: anywhere; }
+  .saved-collection-nav .button > span:last-child { @apply shrink-0 tabular-nums; }
+  .saved-collection-nav [aria-current='page'] { @apply bg-ink text-paper; }
+  .saved-results { @apply flex min-w-0 flex-col gap-6; }
+  .saved-results-heading { @apply flex flex-wrap items-start justify-between gap-4; }
+  .saved-results-heading h2 { @apply text-[32px] leading-[40px]; overflow-wrap: anywhere; }
+  .saved-results-heading > div { @apply min-w-0; }
+  .collection-form { @apply flex min-w-0 flex-col gap-5; }
+  .collection-form fieldset { @apply w-full; }
+  .collection-form legend { @apply text-base font-bold; }
+  .collection-choices { @apply mt-3 flex flex-col gap-2; }
+  .collection-choices label { @apply flex min-h-11 cursor-pointer items-center gap-3 py-2; overflow-wrap: anywhere; }
+  .collection-status { @apply min-h-6; }
   .heading-with-action { @apply flex items-start justify-between gap-12; }
   .manage-page > .text-button { @apply self-start; }
   .owner-list { @apply border-t border-line; }
@@ -407,6 +429,7 @@
   .pantry-filters .eyebrow { @apply col-span-2; }
   .pantry-filters .button { @apply col-span-2; }
   .collection-rail { @apply hidden; }
+  .saved-page .saved-collection-rail { @apply flex; }
   .editor-layout { @apply grid-cols-1; }
   .publishing-rail { @apply static; }
   .auth-layout { @apply gap-10; grid-template-columns: 1fr 1fr; }

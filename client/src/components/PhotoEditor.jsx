@@ -41,10 +41,10 @@ export function PhotoEditor({image, photo, imageAlt, onChange, disabled, onBusy}
   }
   return <div className="photo-editor">
     <RecipePhoto key={image} image={image} photo={photo} description={imageAlt} alt="Recipe photo preview" className="editor-cover" sizes="(max-width: 767px) 100vw, 65vw" />
-    <InputField label="Recipe photo (optional)" type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={disabled}
+    <InputField label="Recipe photo (optional)" error={error?.message} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={disabled}
       help="Use your own JPEG, PNG or WebP, up to 8 MB and 16 megapixels. Minimum 128 pixels per side. Unattached draft uploads can be cleaned up after seven days. You can publish without a photo." />
     {image && <>
-      <InputField label="Photo description (optional)" value={imageAlt || ''} onChange={e => onChange({imageAlt: e.target.value})} maxLength={300} disabled={disabled}
+      <InputField label="Photo description (optional)" name="imageAlt" value={imageAlt || ''} onChange={e => onChange({imageAlt: e.target.value})} maxLength={300} disabled={disabled}
         help="Describe visual details that help someone understand your dish." />
       <Button variant="ghost" onClick={remove} disabled={disabled}>Remove photo</Button>
     </>}

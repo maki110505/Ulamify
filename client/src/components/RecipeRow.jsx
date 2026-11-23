@@ -5,9 +5,9 @@ import { RecipePhoto } from './RecipePhoto';
 import { money } from '../lib/api';
 import { Button, Modal } from './ui';
 import { ShoppingListButton } from './ShoppingListButton';
-export function SaveButton({recipe, compact = false}) {
+export function SaveButton({recipe, compact = false, onChanged}) {
   const {user, favorites, favoritesLoading, toggleFavorite} = useAuth(); const navigate = useNavigate(); const location = useLocation(); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const saved = favorites.some(r => r.id === recipe.id);
-  const toggle = async () => {if (!user) return navigate(`/login?next=${encodeURIComponent(location.pathname)}`); setBusy(true); setError(''); try {await toggleFavorite(recipe);} catch (e) {setError(e.message);} finally {setBusy(false);}};
+  const toggle = async () => {if (!user) return navigate(`/login?next=${encodeURIComponent(location.pathname)}`); setBusy(true); setError(''); try {await toggleFavorite(recipe); onChanged?.(!saved);} catch (e) {setError(e.message);} finally {setBusy(false);}};
   return <div className="save-control"><Button variant={compact ? 'ghost' : 'secondary'} onClick={toggle} disabled={busy || favoritesLoading} aria-pressed={saved}>{favoritesLoading ? 'Loading saved recipes…' : busy ? 'Saving…' : saved ? compact ? 'Remove from saved' : 'Saved ✓' : 'Save recipe'}</Button>{error && <p className="field-error small" role="alert">{error}</p>}</div>;
 }
 function IngredientGroup({names, missing = false}) {
@@ -21,7 +21,7 @@ function IngredientGroup({names, missing = false}) {
   </div>;
 }
 
-export function RecipeRow({recipe, mode = 'default'}) {
+export function RecipeRow({recipe, mode = 'default', extraAction, onSavedChange}) {
   const [quantitiesOpen, setQuantitiesOpen] = useState(false);
   const {normalize} = usePantry();
   const match = recipe.match;
@@ -34,11 +34,12 @@ export function RecipeRow({recipe, mode = 'default'}) {
       <Link className="small muted" to={`/cooks/${recipe.author.id}`}>by {recipe.author.displayName}</Link>
       <p className="small">{recipe.ratingCount ? `${recipe.rating.toFixed(1)} (${recipe.ratingCount} reviews)` : 'Be the first to review'}</p>
       <p className="small muted">{recipe.time} min · {money(recipe.cost)} per recipe · {recipe.servings} servings</p>
-      {mode === 'saved' && <SaveButton recipe={recipe} compact />}
+      {mode === 'saved' && <SaveButton recipe={recipe} compact onChanged={onSavedChange} />}
+      {extraAction}
     </div>
     <div className="recipe-match">
       {match ? <><strong>{match.matchPercentage}%</strong><p className="small">{match.matchedCount} of {match.totalIngredients} ingredients matched</p></> :
-        mode === 'saved' ? <><strong className="saved-label">Saved</strong><p className="small muted">In your collection</p></> :
+        mode === 'saved' ? <><strong className="saved-label">Saved</strong><p className="small muted">In your recipe shelf</p></> :
         <><strong>{recipe.ratingCount ? recipe.rating.toFixed(1) : 'New'}</strong><p className="small muted">{recipe.trusted ? 'Trusted recipe' : 'Community recipe'}</p></>}
       <Link to={`/recipes/${recipe.id}`}>View recipe →</Link>
     </div>

@@ -77,6 +77,7 @@ test('homepage renders API content with loading, retry and empty states', async 
 });
 
 test('saved collection distinguishes loading, fetch errors, saved state and expired sessions', async ({page}) => {
+  await page.route('**/api/my/collections', route => route.fulfill({json: {success: true, data: []}}));
   let release;
   const gate = new Promise(resolve => {release = resolve;});
   let signedIn = true;

@@ -45,7 +45,8 @@ try {
       'SELECT id FROM users WHERE username=? AND email IS NOT NULL AND password_hash IS NOT NULL FOR UPDATE', [username],
     );
     if (!user) throw new Error('No registered account found with that username.');
-    await connection.execute('UPDATE users SET password_hash=? WHERE id=?', [passwordHash, user.id]);
+    await connection.execute('UPDATE users SET password_hash=?,auth_version=auth_version+1 WHERE id=?', [passwordHash, user.id]);
+    await connection.execute('DELETE FROM password_resets WHERE user_id=?', [user.id]);
     await connection.execute('DELETE FROM sessions WHERE user_id=?', [user.id]);
     await connection.commit();
     console.log('Password updated for ' + username + '. Sign in again with your email and new password.');

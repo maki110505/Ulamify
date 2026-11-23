@@ -16,12 +16,14 @@ Install Node.js **22.12 or newer**, then open a terminal in `C:\ulamify`:
 
 ```powershell
 npm.cmd install
+npm.cmd run mail:setup -w server
 npm.cmd run dev
 ```
 
 - Client: http://127.0.0.1:5173
 - API health: http://127.0.0.1:5000/api/health
-- Stop both processes with **Ctrl+C**. Express restarts through **nodemon**; Vite updates React and Tailwind as you edit.
+- Local email inbox: http://127.0.0.1:8025
+- Stop the development processes with **Ctrl+C**. Express restarts through **nodemon**; Vite updates React and Tailwind as you edit.
 
 You can also run them in separate terminals:
 
@@ -163,3 +165,17 @@ Cooking mode includes three text sizes, Previous/Next navigation, ingredient qua
 For an existing database, run `npm.cmd run db:cooking -w server` and enter the MySQL root password privately. Fresh installations include the table in `schema.sql`.
 
 The timer runs between steps, but resets when cooking mode is left, the page reloads, or the tab/browser closes. Background alerts may be delayed. See [the phase 7 review](testing/upgrade-7-review.md) for verification, commands and remaining manual accessibility checks.
+
+
+## Private saved-recipe collections
+
+Members can create, rename and delete private collections from Saved. Use Organize on a saved recipe to choose one or more collections. Clearing memberships leaves the recipe saved; deleting a collection preserves its favorites; removing a favorite removes its collection memberships. Collections are stored in MySQL and are separate from Browse discovery collections.
+
+For an existing database, run `npm.cmd run db:collections -w server` and enter the root password privately. Fresh installations include the tables in `schema.sql`. See [the phase 8 review](testing/upgrade-8-review.md) for endpoints, limits, testing and troubleshooting.
+
+
+## Password recovery and local email
+
+Run `npm.cmd run db:recovery -w server` for an existing database. This adds hashed, expiring reset links and credential versions without removing accounts. After cloning on Windows x64, run `npm.cmd run mail:setup -w server` once; the checksum-verified portable inbox stays out of Git. `npm.cmd run dev` starts Mailpit alongside Express and Vite.
+
+Choose Forgot password on the member or admin login page. With the default local mail settings, open [Mailpit](http://127.0.0.1:8025) to read the email; it is not delivered to Gmail. The 30-minute link works once and resets all existing sessions. Real SMTP delivery needs authenticated provider settings and a verified sender at deployment. See [the phase 9 report](testing/upgrade-9-review.md) for endpoints, security, tests, limits and troubleshooting.

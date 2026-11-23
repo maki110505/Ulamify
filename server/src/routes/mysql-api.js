@@ -12,6 +12,10 @@ import { createModeration } from '../data/moderation.js';
 import { createDashboard } from '../data/dashboard.js';
 import { recipeCollections, inCollection } from '../data/collections.js';
 import { createMedia } from '../data/media.js';
+import { createSavedCollections } from '../data/saved-collections.js';
+import {createHash} from 'node:crypto';
+import {createMailer} from '../services/mail.js';
+import {createPasswordRecovery, RECOVERY_MESSAGE} from '../services/password-recovery.js';
 
 const signupSchema = registerSchema.extend({
   username: z.string().trim().toLowerCase().min(3).max(30).regex(/^[a-z0-9_-]+$/, 'Use letters, numbers, underscores or hyphens.'),
@@ -25,13 +29,22 @@ const dashboardFilters = z.object({
   maxCost: z.coerce.number().min(0).max(100000).optional(),
   maxTime: z.coerce.number().int().min(1).max(1440).optional(),
 });
+const collectionName = z.object({name: z.string().trim().min(1).max(60).refine(value => !/[\u0000-\u001f\u007f]/.test(value), 'Use a name without control characters.')});
+const collectionId = z.uuid();
+const collectionMemberships = z.object({collectionIds: z.array(collectionId).max(50).refine(ids => new Set(ids).size === ids.length, 'Choose each collection once.')});
+const savedRecipeId = z.string().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/);
 
-export function createMysqlApi(store) {
+export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   const api = Router();
   const ok = (res, data, status = 200) => res.status(status).json({success: true, data});
   const {requireAuth: signedIn, requireOwner, requireAdmin} = createAuth(store);
   const moderation = createModeration(store);
   const media = createMedia(store);
+  const savedCollections = createSavedCollections(store);
+  const recovery = createPasswordRecovery(store, mailer || createMailer(), recoveryConfig);
+  api.recovery = recovery;
+  const collectionLimit = rateLimit({windowMs: 900000, limit: 120, keyGenerator: req => req.user.id, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: {success: false, error: {message: 'Please wait before making more collection changes.'}}});
   const dashboard = createDashboard(store);
   const owner = requireOwner(async req => (await findRecipe(req.params.id)).authorId);
   const findRecipe = async id => {
@@ -42,6 +55,7 @@ export function createMysqlApi(store) {
   const startSession = async (req, user) => {
     await new Promise((resolve, reject) => req.session.regenerate(e => e ? reject(e) : resolve()));
     req.session.userId = user.id;
+    req.session.authVersion = user.auth_version ?? 0;
     req.session.authExpiresAt = Date.now() + SESSION_MAX_AGE;
     // Remove expired rows whenever a new session is started.
     await store.pool.execute('DELETE FROM sessions WHERE expires_at <= ?', [Date.now()]);
@@ -59,11 +73,12 @@ export function createMysqlApi(store) {
   });
   api.get('/auth/me', async (req, res) => {
     const user = req.session.userId ? await store.userById(req.session.userId) : null;
-    if (req.session.userId && (!user || user.is_banned)) {
+    const current = user && (req.session.authVersion ?? 0) === (user.auth_version ?? 0);
+    if (req.session.userId && (!current || user.is_banned)) {
       await new Promise((resolve, reject) => req.session.destroy(e => e ? reject(e) : resolve()));
       res.clearCookie('ulamify.sid', {path: '/', sameSite: 'lax', httpOnly: true});
     }
-    ok(res, user && !user.is_banned ? publicUser(user) : null);
+    ok(res, current && !user.is_banned ? publicUser(user) : null);
   });
   api.post('/auth/register', authLimit, async (req, res) => {
     const input = signupSchema.parse(req.body);
@@ -83,7 +98,7 @@ export function createMysqlApi(store) {
   });
   api.get('/admin/me', async (req, res) => {
     const user = req.session.userId ? await store.userById(req.session.userId) : null;
-    if (user?.role === 'admin' && !user.is_banned) return ok(res, publicUser(user));
+    if (user?.role === 'admin' && !user.is_banned && (req.session.authVersion ?? 0) === (user.auth_version ?? 0)) return ok(res, publicUser(user));
     if (req.session.userId) {
       await new Promise((resolve, reject) => req.session.destroy(e => e ? reject(e) : resolve()));
       req.clearLoginCookie();
@@ -95,6 +110,28 @@ export function createMysqlApi(store) {
     req.clearLoginCookie();
     ok(res, null);
   }));
+  const recoveryEmail = z.string().trim().toLowerCase().max(254).pipe(z.email());
+  const recoveryRequest = z.object({email: recoveryEmail});
+  const resetSchema = z.object({token: z.string().regex(/^[A-Za-z0-9_-]{43}$/), password: registerSchema.shape.password, confirmPassword: z.string().max(72)})
+    .refine(input => input.password === input.confirmPassword, {path: ['confirmPassword'], message: 'Your passwords don’t match.'});
+  const recoveryIpLimit = rateLimit({windowMs: 900000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: {success: false, error: {message: 'Please wait before requesting another reset link.'}}});
+  const recoveryEmailLimit = rateLimit({windowMs: 3600000, limit: 3, standardHeaders: false, legacyHeaders: false,
+    keyGenerator: req => createHash('sha256').update(req.recoveryEmail).digest('hex'),
+    handler: (req, res) => ok(res, {message: RECOVERY_MESSAGE}, 202)});
+  const resetLimit = rateLimit({windowMs: 900000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: {success: false, error: {message: 'Too many reset attempts. Please wait and try again.'}}});
+  api.post(['/auth/forgot-password', '/admin/forgot-password'], recoveryIpLimit, (req, res, next) => {
+    req.recoveryEmail = recoveryRequest.parse(req.body).email; next();
+  }, recoveryEmailLimit, (req, res) => {
+    recovery.request(req.recoveryEmail, req.path.toLowerCase().startsWith('/admin/') ? 'admin' : 'member');
+    ok(res, {message: RECOVERY_MESSAGE}, 202);
+  });
+  api.post(['/auth/reset-password', '/admin/reset-password'], resetLimit, async (req, res) => {
+    const input = resetSchema.parse(req.body);
+    const result = await recovery.reset(input.token, input.password, req.path.toLowerCase().startsWith('/admin/') ? 'admin' : 'member');
+    ok(res, result);
+  });
   api.get('/ingredients', async (req, res) => {
     const q = z.string().trim().max(100).parse(req.query.q || '').normalize('NFKC').toLowerCase();
     // LOCATE treats percent and underscore as literal user input.
@@ -174,13 +211,27 @@ export function createMysqlApi(store) {
     ok(res, (await store.recipes()).filter(r => ids.has(r.id)));
   });
   api.post('/favorites/:id', signedIn, async (req, res) => {
-    await findRecipe(req.params.id);
-    await store.pool.execute('INSERT INTO favorites(user_id,recipe_id) VALUES(?,?) ON DUPLICATE KEY UPDATE recipe_id=VALUES(recipe_id)', [req.user.id, req.params.id]);
+    await savedCollections.favorite(req.user.id, savedRecipeId.parse(req.params.id), true);
     ok(res, null);
   });
   api.delete('/favorites/:id', signedIn, async (req, res) => {
-    await store.pool.execute('DELETE FROM favorites WHERE user_id=? AND recipe_id=?', [req.user.id, req.params.id]);
+    await savedCollections.favorite(req.user.id, savedRecipeId.parse(req.params.id), false);
     ok(res, null);
+  });
+  api.get('/my/collections', signedIn, async (req, res) => ok(res, await savedCollections.list(req.user.id)));
+  api.post('/my/collections', signedIn, collectionLimit, async (req, res) => {
+    ok(res, await savedCollections.create(req.user.id, collectionName.parse(req.body).name), 201);
+  });
+  api.get('/my/collections/:id', signedIn, async (req, res) => ok(res, await savedCollections.detail(req.user.id, collectionId.parse(req.params.id))));
+  api.patch('/my/collections/:id', signedIn, collectionLimit, async (req, res) => {
+    ok(res, await savedCollections.rename(req.user.id, collectionId.parse(req.params.id), collectionName.parse(req.body).name));
+  });
+  api.delete('/my/collections/:id', signedIn, collectionLimit, async (req, res) => {
+    await savedCollections.remove(req.user.id, collectionId.parse(req.params.id)); ok(res, null);
+  });
+  api.put('/my/recipes/:id/collections', signedIn, collectionLimit, async (req, res) => {
+    const input = collectionMemberships.parse(req.body);
+    ok(res, await savedCollections.setMemberships(req.user.id, savedRecipeId.parse(req.params.id), input.collectionIds));
   });
   api.post('/recipes/:id/reviews', signedIn, contributionLimit, async (req, res) => {
     const input = reviewSchema.parse(req.body);

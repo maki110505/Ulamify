@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 export function useResource(path) {
   const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion(v => v + 1), []);
   const [state, setState] = useState({data: null, loading: true, error: null});
   useEffect(() => {
     const controller = new AbortController();
@@ -10,5 +11,5 @@ export function useResource(path) {
     return () => controller.abort();
   }, [path, version]);
   const current = state.path === path && state.version === version;
-  return {...(current ? state : {data: null, loading: true, error: null}), reload: () => setVersion(v => v + 1)};
+  return {...(current ? state : {data: null, loading: true, error: null}), reload};
 }

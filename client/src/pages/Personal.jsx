@@ -4,14 +4,15 @@ import { useAuth } from '../context/AppContext';
 import { useResource } from '../hooks/useResource';
 import { RecipeRow } from '../components/RecipeRow';
 import { RecipePhoto } from '../components/RecipePhoto';
+import { SavedCollections } from '../components/SavedCollections';
 import { ProfileEditor } from '../components/ProfileEditor';
 import { Button, ErrorState, FormError, Heading, Loading, Modal, Notice } from '../components/ui';
 import { send } from '../lib/api';
 
 export function Saved() {
-  const {user, ready, favorites, authError, favoritesLoading, favoritesError, refreshFavorites, refreshSession} = useAuth();
+  const {user, ready, authError, refreshFavorites, refreshSession} = useAuth();
   useEffect(() => {if (user?.id) refreshFavorites().catch(() => {});}, [user?.id, refreshFavorites]);
-  return <div className="section saved-page"><Heading eyebrow="Your recipe shelf" title="Keep the good ones close." description="A few favorites for busy evenings, slow Sundays, and everything in between." />{!ready ? <Loading /> : !user && authError ? <ErrorState error={authError} retry={refreshSession} /> : !user ? <Notice title="A shelf for your favorites." action={<Button to="/login?next=%2Fsaved">Log in to save recipes →</Button>}>Keep your favorites together in your Ulamify kitchen.</Notice> : favoritesLoading ? <Loading /> : favoritesError ? <ErrorState error={favoritesError} retry={() => refreshFavorites().catch(() => {})} /> : <div className="pantry-workspace"><aside className="collection-rail"><p className="eyebrow">Your collection</p><h3>All saved recipes · {favorites.length}</h3><hr /><p className="small muted">Saved recipes stay here so you can find them when it’s time to cook.</p><Button to="/find" variant="secondary">Find another recipe →</Button></aside><div className="recipe-list">{favorites.length ? favorites.map(recipe => <RecipeRow recipe={recipe} mode="saved" key={recipe.id} />) : <Notice title="Your shelf is ready." action={<Button to="/browse">Find your first favorite →</Button>}>Save a recipe that you’d like to make again.</Notice>}</div></div>}</div>;
+  return <div className="section saved-page"><Heading eyebrow="Your recipe shelf" title="Keep the good ones close." description="A few favorites for busy evenings, slow Sundays, and everything in between." />{!ready ? <Loading /> : !user && authError ? <ErrorState error={authError} retry={refreshSession} /> : !user ? <Notice title="A shelf for your favorites." action={<Button to="/login?next=%2Fsaved">Log in to save recipes →</Button>}>Keep your favorites together in your Ulamify kitchen.</Notice> : <SavedCollections key={user.id} />}</div>;
 }
 export function MyRecipes() {
   const result = useResource('/my/recipes'); const {user, logout, refreshFavorites} = useAuth(); const [selected, setSelected] = useState(null); const [busy, setBusy] = useState(false); const [error, setError] = useState(null);

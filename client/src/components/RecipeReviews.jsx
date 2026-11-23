@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AppContext';
 import { send } from '../lib/api';
 import { ReportButton } from './ReportButton';
-import { Button, FormError, InputField, Modal } from './ui';
+import { Button, Form, FormError, FieldError, fieldError, InputField, Modal } from './ui';
 
 export function RecipeReviews({recipe, onChanged}) {
   const {user} = useAuth();
@@ -63,16 +63,16 @@ export function RecipeReviews({recipe, onChanged}) {
     </article>)}
     <p className="small muted trust-note">Trusted means at least 5 ratings and an average of 4.0+. Check quantities and cooking instructions before preparing a recipe.</p>
     {mode && <Modal title={mode === 'delete' ? 'Delete this review?' : mode === 'edit' ? 'Edit your review' : 'How did it turn out?'} onClose={close}>
-      <form className="stack-form" onSubmit={submit}>
+      <Form error={error} onError={setError} className="stack-form" onSubmit={submit}>
         <p className="muted">{recipe.title}</p>
         {mode === 'delete' ? <><p>The review and rating will be removed. The recipe’s average and Trusted badge will update.</p>
           {selected.userId !== user?.id && <InputField label="Reason for removal" name="reason" multiline required maxLength={1000} />}</> : <>
-          <fieldset className="rating-field" disabled={busy}><legend>Your rating</legend><div>
+          <fieldset className="rating-field" disabled={busy} aria-invalid={!!fieldError(error, 'rating')} aria-describedby={fieldError(error, 'rating') ? 'review-rating-error' : undefined}><legend>Your rating</legend><div>
             {[1, 2, 3, 4, 5].map(value => <label className={rating === value ? 'is-selected' : ''} key={value}>
               <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => setRating(value)} />
               <span>{value}</span><span className="sr-only"> out of 5</span>
             </label>)}
-          </div></fieldset>
+          </div><FieldError name="rating" id="review-rating-error" /></fieldset>
           <InputField label="Your review" name="text" multiline required minLength={5} maxLength={2000}
             value={text} onChange={e => setText(e.target.value)} disabled={busy}
             placeholder="What worked? What did you make your own?" />
@@ -81,7 +81,7 @@ export function RecipeReviews({recipe, onChanged}) {
         <FormError error={error} />
         <Button type="submit" disabled={busy}>{busy ? 'Saving…' : mode === 'delete' ? 'Confirm deletion' : mode === 'edit' ? 'Save review' : 'Post review →'}</Button>
         <Button variant="ghost" onClick={close} disabled={busy}>Cancel</Button>
-      </form>
+      </Form>
     </Modal>}
   </>;
 }

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useResource } from '../hooks/useResource';
 import { send } from '../lib/api';
-import { Button, ErrorState, FormError, InputField, Modal } from '../components/ui';
+import { Button, ErrorState, Form, FormError, InputField, Modal } from '../components/ui';
 
 const sections = {overview: 'Overview', reports: 'Reports', users: 'Accounts', history: 'History'};
 const when = date => new Date(date).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
@@ -30,12 +30,12 @@ function SignIn({onSuccess}) {
   }
   return <section className="desk-signin">
     <div><p className="desk-kicker">Moderation Desk</p><h1>Administrator sign-in</h1>
-      <form className="stack-form" onSubmit={submit}>
+      <Form error={error} onError={setError} className="stack-form" onSubmit={submit}>
         <InputField label="Email address" name="email" type="email" autoComplete="username" required maxLength={254} />
         <InputField label="Password" name="password" type="password" autoComplete="current-password" required maxLength={72} />
         <FormError error={error} />
-        <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in to the desk →'}</Button>
-      </form>
+        <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in to the desk →'}</Button><Link to="/admin/forgot-password">Forgot password?</Link>
+      </Form>
     </div>
   </section>;
 }
@@ -113,14 +113,14 @@ function ActionDialog({action, onClose, onSaved}) {
     } catch (err) {setError(err);} finally {setBusy(false);}
   }
   return <Modal title={title} onClose={() => {if (!busy) onClose();}}>
-    <form className="stack-form" onSubmit={submit}>
+    <Form error={error} onError={setError} className="stack-form" onSubmit={submit}>
       {account ? <p>{account.isBanned ? 'This member will be able to sign in again.' : 'This member will be signed out and blocked from signing in.'}</p>
         : <><blockquote>{report.excerpt}</blockquote><p>{decision === 'remove' ? 'This removes the reported content.' : 'The content will stay available.'}</p></>}
       <InputField label={account ? 'Reason for this decision' : 'Moderator note (optional)'} name="reason" multiline required={Boolean(account)} maxLength={1000} disabled={busy} />
       <FormError error={error} />
       <Button type="submit" className={(account ? !account.isBanned : decision === 'remove') ? 'danger-button' : ''} disabled={busy}>{busy ? 'Saving…' : 'Confirm action'}</Button>
       <Button variant="ghost" disabled={busy} onClick={onClose}>Cancel</Button>
-    </form>
+    </Form>
   </Modal>;
 }
 

@@ -101,7 +101,7 @@ export function createMysqlStore(pool) {
       const ingredientIds = [];
       for (const [index, item] of input.ingredients.entries()) {
         const name = normalizeIngredient(item.name, dictionary);
-        if (seen.has(name)) throw new HttpError(400, 'Combine duplicate ingredients into one row.');
+        if (seen.has(name)) throw new HttpError(400, 'Combine duplicate ingredients into one row.', [{path: `ingredients.${index}.name`, message: 'This ingredient is already listed. Combine its quantities in one row.'}]);
         seen.add(name);
         await connection.execute('INSERT INTO ingredients(name) VALUES(?) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)', [name]);
         const [[ingredient]] = await connection.execute('SELECT id FROM ingredients WHERE name=?', [name]);

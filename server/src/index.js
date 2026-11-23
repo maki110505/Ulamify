@@ -15,6 +15,7 @@ const server = app.listen(port, host, () => {
 });
 server.on('error', error => {console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use. Change PORT in server/.env.` : error.message); process.exitCode = 1;});
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => server.close(async () => {
+  await app.locals.recovery.drain();
   await app.locals.pool.end();
   process.exit(0);
 }));

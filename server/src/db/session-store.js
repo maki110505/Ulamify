@@ -10,7 +10,7 @@ export class MysqlSessionStore extends session.Store {
     this.pool = pool;
   }
   get(sid, callback) {
-    this.pool.execute('SELECT payload FROM sessions WHERE sid_hash=? AND expires_at>?', [hash(sid), Date.now()])
+    this.pool.execute("SELECT s.payload FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.sid_hash=? AND s.expires_at>? AND u.auth_version=COALESCE(JSON_EXTRACT(s.payload,'$.authVersion'),0)", [hash(sid), Date.now()])
       .then(([rows]) => callback(null, rows[0]?.payload || null), callback);
   }
   set(sid, value, callback = () => {}) {
@@ -22,9 +22,9 @@ export class MysqlSessionStore extends session.Store {
       return;
     }
     this.pool.execute(
-      'INSERT INTO sessions(sid_hash,user_id,payload,expires_at) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),expires_at=VALUES(expires_at)',
-      [hash(sid), value.userId, JSON.stringify(value), expiresAt],
-    ).then(() => callback(null), callback);
+      'INSERT INTO sessions(sid_hash,user_id,payload,expires_at) SELECT ?,u.id,?,? FROM users u WHERE u.id=? AND u.auth_version=? AND u.is_banned=0 ON DUPLICATE KEY UPDATE payload=VALUES(payload),expires_at=VALUES(expires_at)',
+      [hash(sid), JSON.stringify(value), expiresAt, value.userId, value.authVersion ?? 0],
+    ).then(([result]) => result.affectedRows ? callback(null) : callback(Object.assign(new Error('Your credentials changed. Sign in again.'), {status: 401})), callback);
   }
   destroy(sid, callback = () => {}) {
     this.pool.execute('DELETE FROM sessions WHERE sid_hash=?', [hash(sid)])

@@ -12,7 +12,7 @@ import { createMysqlApi } from './routes/mysql-api.js';
 import { createApi } from './routes/api.js';
 import { errorHandler, HttpError } from './middleware/errors.js';
 
-export function createApp({store, pool, secret = process.env.SESSION_SECRET || randomBytes(32).toString('hex'), origins = [process.env.CLIENT_ORIGIN || 'http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:5000', 'http://localhost:5000']} = {}) {
+export function createApp({store, pool, mailer, recoveryConfig, secret = process.env.SESSION_SECRET || randomBytes(32).toString('hex'), origins = [process.env.CLIENT_ORIGIN || 'http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:5000', 'http://localhost:5000']} = {}) {
   const app = express();
   const database = store ? null : (pool || createPool());
   if (database && secret.length < 32) throw new Error('SESSION_SECRET must contain at least 32 characters.');
@@ -43,7 +43,9 @@ export function createApp({store, pool, secret = process.env.SESSION_SECRET || r
   if (store) app.use('/api', createApi(store));
   else {
     app.locals.pool = database;
-    app.use('/api', createMysqlApi(createMysqlStore(database)));
+    const api = createMysqlApi(createMysqlStore(database), {mailer, recoveryConfig});
+    app.locals.recovery = api.recovery;
+    app.use('/api', api);
   }
   app.use('/api', (req, res, next) => next(new HttpError(404, 'API route not found.')));
   const clientBuild = fileURLToPath(new URL('../../client/dist', import.meta.url));

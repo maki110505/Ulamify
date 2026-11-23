@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, raw } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { rateLimit } from 'express-rate-limit';
@@ -10,11 +10,14 @@ import { createAuth } from '../middleware/auth.js';
 import { SESSION_MAX_AGE } from '../db/session-store.js';
 import { createModeration } from '../data/moderation.js';
 import { createDashboard } from '../data/dashboard.js';
+import { recipeCollections, inCollection } from '../data/collections.js';
+import { createMedia } from '../data/media.js';
 
 const signupSchema = registerSchema.extend({
   username: z.string().trim().toLowerCase().min(3).max(30).regex(/^[a-z0-9_-]+$/, 'Use letters, numbers, underscores or hyphens.'),
 });
-const recipeFilters = filtersSchema.extend({category: z.string().trim().max(60).optional()});
+const recipeFilters = filtersSchema.extend({category: z.string().trim().max(60).optional(),
+  collection: z.enum(recipeCollections.map(item => item.id)).optional()});
 const reviewSchema = z.object({rating: z.number().int().min(1).max(5), text: z.string().trim().min(5).max(2000)});
 const deletionReason = z.string().trim().min(1).max(1000).optional();
 const reportSchema = z.object({reason: z.enum(['Spam','Image ownership','Harassment','Other']), details: z.string().trim().max(2000).default('')});
@@ -28,6 +31,7 @@ export function createMysqlApi(store) {
   const ok = (res, data, status = 200) => res.status(status).json({success: true, data});
   const {requireAuth: signedIn, requireOwner, requireAdmin} = createAuth(store);
   const moderation = createModeration(store);
+  const media = createMedia(store);
   const dashboard = createDashboard(store);
   const owner = requireOwner(async req => (await findRecipe(req.params.id)).authorId);
   const findRecipe = async id => {
@@ -115,13 +119,29 @@ export function createMysqlApi(store) {
     const created = await store.logSearch(input.id, names, user?.id || null);
     ok(res, {id: input.id}, created ? 201 : 200);
   });
+  const uploadLimit = rateLimit({windowMs: 900000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false});
+  api.post('/media', signedIn, uploadLimit, raw({type: ['image/jpeg','image/png','image/webp'], limit: '8mb', inflate: false}), async (req, res) => {
+    ok(res, await media.upload(req.user.id, req.body, req.get('content-type')?.split(';')[0]), 201);
+  });
+  api.delete('/media/:id', signedIn, async (req, res) => {
+    await media.remove(req.params.id, req.user.id);
+    ok(res, null);
+  });
+  api.get('/media/:id/:width.:format', async (req, res) => {
+    const width = z.coerce.number().int().min(1).max(1600).parse(req.params.width);
+    const format = z.enum(['webp','jpeg']).parse(req.params.format);
+    const bytes = await media.variant(req.params.id, width, format, req.session.userId);
+    res.type(format === 'webp' ? 'image/webp' : 'image/jpeg').send(bytes);
+  });
+  api.get('/collections', (req, res) => ok(res, recipeCollections.map(({id, label, description}) => ({id, label, description}))));
   api.get('/recipes', async (req, res) => {
     const filters = recipeFilters.parse(req.query);
     const dictionary = await store.aliases();
     const available = [...new Set((filters.ingredients || '').split(',').map(v => normalizeIngredient(v, dictionary)).filter(Boolean))];
     if (available.length > 50 || available.some(v => v.length > 100)) throw new HttpError(400, 'Choose up to 50 ingredients, each under 100 characters.');
     let rows = (await store.recipes()).map(r => ({...r, ...(available.length ? {match: matchRecipe(r, available, dictionary)} : {})}));
-    rows = rows.filter(r => (!filters.q || (r.title + ' ' + r.author.displayName).toLowerCase().includes(filters.q.toLowerCase())) &&
+    rows = rows.filter(r => (!filters.collection || inCollection(r, filters.collection)) &&
+      (!filters.q || (r.title + ' ' + r.author.displayName).toLowerCase().includes(filters.q.toLowerCase())) &&
       (filters.maxCost === undefined || r.cost <= filters.maxCost) && (filters.maxTime === undefined || r.time <= filters.maxTime) &&
       (!filters.category || r.category === filters.category) && (!available.length || r.match.matchedCount > 0));
     rows.sort((a, b) => filters.sort === 'cost' ? a.cost-b.cost : filters.sort === 'time' ? a.time-b.time :

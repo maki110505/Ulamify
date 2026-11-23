@@ -8,7 +8,11 @@ export function createModeration(store) {
   async function report(type, id, userId, input) {
     return transaction(async connection => {
       const sql = type === 'recipe'
-        ? 'SELECT id,title AS excerpt FROM recipes WHERE id=? FOR SHARE'
+        ? `SELECT id,LEFT(CONCAT_WS(CHAR(10),title,
+            IF(regional_variation='',NULL,CONCAT('Regional variation: ',regional_variation)),
+            IF(serving_suggestion='',NULL,CONCAT('Serving suggestion: ',serving_suggestion)),
+            IF(note='',NULL,CONCAT('Kitchen note: ',note))),2000) AS excerpt
+            FROM recipes WHERE id=? FOR SHARE`
         : 'SELECT id,body AS excerpt FROM reviews WHERE id=? FOR SHARE';
       const [[target]] = await connection.execute(sql, [id]);
       if (!target) throw new HttpError(404, 'This content is no longer here.');

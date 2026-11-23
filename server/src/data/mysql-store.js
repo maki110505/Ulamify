@@ -36,12 +36,13 @@ export function createMysqlStore(pool) {
     // One consistent snapshot prevents a concurrent edit mixing old steps with new ingredients.
     async function read(connection) {
       if (ids && !ids.length) return [];
-      const [rows] = await connection.execute('SELECT r.*, v.rating_count, v.average_rating, v.trusted FROM recipes r JOIN recipe_ratings v ON v.recipe_id = r.id' + (ids ? ' WHERE r.id IN (' + ids.map(() => '?').join(',') + ')' : ''), ids || []);
+      const [rows] = await connection.execute('SELECT r.*, v.rating_count, v.average_rating, v.trusted, m.width AS photo_width,m.height AS photo_height,m.variants AS photo_widths FROM recipes r JOIN recipe_ratings v ON v.recipe_id = r.id LEFT JOIN media_assets m ON m.id=r.media_asset_id' + (ids ? ' WHERE r.id IN (' + ids.map(() => '?').join(',') + ')' : ''), ids || []);
       if (!rows.length) return [];
       const recipeIds = rows.map(r => r.id);
       const placeholders = recipeIds.map(() => '?').join(',');
       const [ingredients] = await connection.execute('SELECT ri.*, i.name FROM recipe_ingredients ri JOIN ingredients i ON i.id = ri.ingredient_id WHERE ri.recipe_id IN (' + placeholders + ') ORDER BY ri.position_no', recipeIds);
       const [steps] = await connection.execute('SELECT * FROM recipe_steps WHERE recipe_id IN (' + placeholders + ') ORDER BY step_no', recipeIds);
+      const [stepIngredients] = await connection.execute('SELECT si.*,ri.position_no FROM recipe_step_ingredients si JOIN recipe_ingredients ri ON ri.recipe_id=si.recipe_id AND ri.ingredient_id=si.ingredient_id WHERE si.recipe_id IN (' + placeholders + ') ORDER BY si.step_no,ri.position_no', recipeIds);
       const [reviews] = await connection.execute('SELECT * FROM reviews WHERE recipe_id IN (' + placeholders + ') ORDER BY created_at, id', recipeIds);
       const userIds = [...new Set([...rows.map(r => r.author_id), ...reviews.map(r => r.user_id)])];
       const [users] = await connection.execute('SELECT id,username,display_name,location,bio,role FROM users WHERE id IN (' + userIds.map(() => '?').join(',') + ')', userIds);
@@ -49,11 +50,17 @@ export function createMysqlStore(pool) {
       return rows.map(r => ({
         id: r.id, authorId: r.author_id, author: authors.get(r.author_id),
         title: r.title, description: r.description, note: r.note, image: r.image_key,
+        imageAlt: r.image_alt || '',
+        photo: r.media_asset_id ? {width: r.photo_width, height: r.photo_height, widths: r.photo_widths} : null,
+        regionalVariation: r.regional_variation || '', servingSuggestion: r.serving_suggestion || '',
         category: r.category, time: r.cooking_minutes, cost: r.total_cost_php, servings: r.servings,
         createdAt: r.created_at.toISOString(), rating: Math.round(r.average_rating * 10) / 10,
         averageRating: r.average_rating, ratingCount: r.rating_count, trusted: Boolean(r.trusted),
         ingredients: ingredients.filter(i => i.recipe_id === r.id).map(i => ({name: i.name, quantity: i.quantity})),
-        steps: steps.filter(s => s.recipe_id === r.id).map(s => ({title: s.title, text: s.instructions})),
+        steps: steps.filter(s => s.recipe_id === r.id).map(s => {
+          const links = stepIngredients.filter(i => i.recipe_id === r.id && i.step_no === s.step_no);
+          return {title: s.title, text: s.instructions, ...(links.length ? {ingredients: links.map(i => ({index: i.position_no - 1, ...(i.quantity ? {quantity: i.quantity} : {})}))} : {})};
+        }),
         reviews: reviews.filter(v => v.recipe_id === r.id).map(v => ({
           id: v.id, recipeId: v.recipe_id, userId: v.user_id, rating: v.rating,
           text: v.body, createdAt: v.created_at.toISOString(), author: authors.get(v.user_id),
@@ -66,30 +73,48 @@ export function createMysqlStore(pool) {
     const dictionary = await aliases();
     const recipeId = id || randomUUID();
     await transaction(async connection => {
+      const assetId = input.image?.startsWith('upload_') ? input.image : null;
+      if (assetId) {
+        const [[asset]] = await connection.execute('SELECT owner_id FROM media_assets WHERE id=? FOR SHARE', [assetId]);
+        if (!asset) throw new HttpError(400, 'This uploaded photo is no longer available. Upload it again.');
+        if (asset.owner_id !== userId) throw new HttpError(403, 'Only the uploader can attach this photo.');
+      }
       const fields = [input.title, input.description, input.note, input.image, input.time,
         input.cost, input.servings, input.category || 'Uncategorized'];
       if (id) {
-        const [rows] = await connection.execute('SELECT author_id,category FROM recipes WHERE id = ? FOR UPDATE', [id]);
+        const [rows] = await connection.execute('SELECT author_id,category,image_key,image_alt FROM recipes WHERE id = ? FOR UPDATE', [id]);
         if (!rows.length) throw new HttpError(404, 'This recipe is no longer here.');
         if (rows[0].author_id !== userId) throw new HttpError(403, 'Only the owner can change this recipe.');
         fields[7] = input.category || rows[0].category;
         await connection.execute('UPDATE recipes SET title=?, description=?, note=?, image_key=?, cooking_minutes=?, total_cost_php=?, servings=?, category=? WHERE id=?', [...fields, id]);
+        // Older clients omit these fields. Only an explicit value changes them.
+        await connection.execute('UPDATE recipes SET regional_variation=COALESCE(?,regional_variation),serving_suggestion=COALESCE(?,serving_suggestion),media_asset_id=?,image_alt=? WHERE id=?',
+          [input.regionalVariation ?? null, input.servingSuggestion ?? null, assetId,
+            input.imageAlt ?? (input.image === rows[0].image_key ? rows[0].image_alt : ''), id]);
         await connection.execute('DELETE FROM recipe_ingredients WHERE recipe_id=?', [id]);
         await connection.execute('DELETE FROM recipe_steps WHERE recipe_id=?', [id]);
       } else {
-        await connection.execute('INSERT INTO recipes(title,description,note,image_key,cooking_minutes,total_cost_php,servings,category,id,author_id) VALUES(?,?,?,?,?,?,?,?,?,?)', [...fields, recipeId, userId]);
+        await connection.execute('INSERT INTO recipes(title,description,note,image_key,cooking_minutes,total_cost_php,servings,category,id,author_id,regional_variation,serving_suggestion,media_asset_id,image_alt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          [...fields, recipeId, userId, input.regionalVariation || '', input.servingSuggestion || '', assetId, input.imageAlt || '']);
       }
       const seen = new Set();
+      const ingredientIds = [];
       for (const [index, item] of input.ingredients.entries()) {
         const name = normalizeIngredient(item.name, dictionary);
         if (seen.has(name)) throw new HttpError(400, 'Combine duplicate ingredients into one row.');
         seen.add(name);
         await connection.execute('INSERT INTO ingredients(name) VALUES(?) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)', [name]);
         const [[ingredient]] = await connection.execute('SELECT id FROM ingredients WHERE name=?', [name]);
+        ingredientIds.push(ingredient.id);
         await connection.execute('INSERT INTO recipe_ingredients(recipe_id,ingredient_id,position_no,quantity) VALUES(?,?,?,?)', [recipeId, ingredient.id, index + 1, item.quantity]);
       }
       for (const [index, step] of input.steps.entries()) {
         await connection.execute('INSERT INTO recipe_steps(recipe_id,step_no,title,instructions) VALUES(?,?,?,?)', [recipeId, index + 1, step.title, step.text]);
+        for (const item of step.ingredients || []) {
+          // The shared schema validates indexes against this recipe before the transaction.
+          await connection.execute('INSERT INTO recipe_step_ingredients(recipe_id,step_no,ingredient_id,quantity) VALUES(?,?,?,?)',
+            [recipeId, index + 1, ingredientIds[item.index], item.quantity || null]);
+        }
       }
     });
     return recipeId;

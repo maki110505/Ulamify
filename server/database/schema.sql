@@ -20,12 +20,37 @@ CREATE TABLE IF NOT EXISTS users (
     CHECK (is_banned IN (0,1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS media_assets (
+    id VARCHAR(64) PRIMARY KEY,
+    owner_id VARCHAR(64) NOT NULL,
+    width INT UNSIGNED NOT NULL,
+    height INT UNSIGNED NOT NULL,
+    variants JSON NOT NULL,
+    created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_media_owner (owner_id,created_at),
+    INDEX idx_media_expiry (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS media_variants (
+    asset_id VARCHAR(64) NOT NULL,
+    width INT UNSIGNED NOT NULL,
+    format ENUM('webp','jpeg') NOT NULL,
+    bytes MEDIUMBLOB NOT NULL,
+    PRIMARY KEY (asset_id,width,format),
+    FOREIGN KEY (asset_id) REFERENCES media_assets(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS recipes (
     id VARCHAR(64) PRIMARY KEY,
     author_id VARCHAR(64) NOT NULL,
     title VARCHAR(100) NOT NULL,
     description VARCHAR(1000) NOT NULL,
     note VARCHAR(500) NOT NULL DEFAULT '',
+    regional_variation VARCHAR(500) NOT NULL DEFAULT '',
+    serving_suggestion VARCHAR(500) NOT NULL DEFAULT '',
+    image_alt VARCHAR(300) NOT NULL DEFAULT '',
+    media_asset_id VARCHAR(64),
     image_key VARCHAR(64),
     servings SMALLINT UNSIGNED NOT NULL,
     cooking_minutes SMALLINT UNSIGNED NOT NULL,
@@ -37,6 +62,7 @@ CREATE TABLE IF NOT EXISTS recipes (
     CHECK (cooking_minutes BETWEEN 1 AND 1440),
     CHECK (total_cost_php BETWEEN 0 AND 100000),
     FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_recipes_media FOREIGN KEY (media_asset_id) REFERENCES media_assets(id) ON DELETE RESTRICT,
     INDEX idx_recipes_recent (created_at, id),
     INDEX idx_recipes_title (title),
     INDEX idx_recipes_category (category),
@@ -83,6 +109,16 @@ CREATE TABLE IF NOT EXISTS recipe_steps (
     PRIMARY KEY (recipe_id, step_no),
     CHECK (step_no > 0),
     FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS recipe_step_ingredients (
+    recipe_id VARCHAR(64) NOT NULL,
+    step_no SMALLINT UNSIGNED NOT NULL,
+    ingredient_id INT UNSIGNED NOT NULL,
+    quantity VARCHAR(100) NULL,
+    PRIMARY KEY (recipe_id, step_no, ingredient_id),
+    FOREIGN KEY (recipe_id, step_no) REFERENCES recipe_steps(recipe_id, step_no) ON DELETE CASCADE,
+    FOREIGN KEY (recipe_id, ingredient_id) REFERENCES recipe_ingredients(recipe_id, ingredient_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS reviews (

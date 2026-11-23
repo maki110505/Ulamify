@@ -6,7 +6,7 @@ Prepared 23 November 2026.
 
 Build the complete set of improvements discussed in the design review, in manageable phases. The intended outcome is a more useful Filipino cooking experience with clearer discovery, better cooking tools, stronger community identity, faster pages, and accessible user journeys.
 
-This is a plan. Every upgrade phase below is pending. Existing functionality described here comes from the current project files. Prior test reports describe previous runs.
+Upgrade phase 1 is complete for the documented local review scope. Its findings, fixes, baseline measurements, and outstanding human checks are in [testing/upgrade-1-review.md](testing/upgrade-1-review.md). Upgrade phase 2 is complete for pantry comparisons and quantity review, with native suggestion screen-reader checks still pending. See [testing/upgrade-2-review.md](testing/upgrade-2-review.md). Upgrade phase 3 is complete for browser shopping lists. See [testing/upgrade-3-review.md](testing/upgrade-3-review.md) for storage behavior and verification. Upgrade phase 4 is complete for Browse collections, previews and navigation. See [testing/upgrade-4-review.md](testing/upgrade-4-review.md). Upgrade phase 5 is complete for author stories, regional variation and serving suggestions. See [testing/upgrade-5-review.md](testing/upgrade-5-review.md). Upgrade phase 6 is complete for authenticated uploads, optional photos, descriptions and responsive media. Photos use MySQL storage for this version. See [testing/upgrade-6-review.md](testing/upgrade-6-review.md). Upgrade phase 7 is complete for cooking text controls, step ingredient quantities, editor associations and the page-local timer. See [testing/upgrade-7-review.md](testing/upgrade-7-review.md). Upgrade phases 8–12 are pending. Existing functionality described here comes from the project files. Test reports describe their stated runs and environments.
 
 These are **Upgrade phases**. The earlier MySQL project phases remain historical milestones. Original Phase 13, public deployment, is included in Upgrade phase 12.
 
@@ -93,7 +93,7 @@ Turn a recipe match into a useful list for the next shopping trip.
 
 **Deliverables**
 
-- Add a shopping-list action using missing canonical ingredient IDs and original quantity text.
+- Add a shopping-list action using missing canonical ingredient identities and original quantity text. The current recipe API supplies canonical names. Phase 3 uses those names without changing the API shape.
 - Let users edit or remove items and mark them as bought.
 - Support copying as plain text and printing with a readable print layout.
 - Keep the recipe name and serving count with quantities.

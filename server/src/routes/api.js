@@ -7,8 +7,19 @@ import { publicUser, serializeRecipe } from '../data/store.js';
 import { normalizeIngredient, matchRecipe } from '../services/matching.js';
 
 const short = z.string().trim().min(1).max(100);
-const image = z.enum(['adobo', 'tinola', 'tortang-talong', 'sinigang', 'pancit']);
-export const recipeSchema = z.object({title: short, description: z.string().trim().min(10).max(1000), note: z.string().trim().max(500).default(''), image: image.nullable(), category: z.string().trim().min(1).max(60).optional(), time: z.coerce.number().int().min(1).max(1440), cost: z.coerce.number().min(0).max(100000), servings: z.coerce.number().int().min(1).max(100), ingredients: z.array(z.object({name: short, quantity: z.string().trim().min(1).max(100)})).min(1).max(50), steps: z.array(z.object({title: short, text: z.string().trim().min(5).max(2000)})).min(1).max(30)});
+const image = z.union([z.enum(['adobo', 'tinola', 'tortang-talong', 'sinigang', 'pancit']), z.string().regex(/^upload_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)]);
+const stepIngredient = z.object({index: z.number().int().min(0).max(49), quantity: z.string().trim().max(100).optional()});
+export const recipeSchema = z.object({title: short, description: z.string().trim().min(10).max(1000), note: z.string().trim().max(500).default(''), regionalVariation: z.string().trim().max(500).optional(), servingSuggestion: z.string().trim().max(500).optional(), image: image.nullable(), imageAlt: z.string().trim().max(300).optional(), category: z.string().trim().min(1).max(60).optional(), time: z.coerce.number().int().min(1).max(1440), cost: z.coerce.number().min(0).max(100000), servings: z.coerce.number().int().min(1).max(100), ingredients: z.array(z.object({name: short, quantity: z.string().trim().min(1).max(100)})).min(1).max(50), steps: z.array(z.object({title: short, text: z.string().trim().min(5).max(2000), ingredients: z.array(stepIngredient).max(50).optional()})).min(1).max(30)}).superRefine((recipe, context) => {
+  for (const [stepNo, step] of recipe.steps.entries()) {
+    const seen = new Set();
+    for (const [position, ingredient] of (step.ingredients || []).entries()) {
+      if (ingredient.index >= recipe.ingredients.length || seen.has(ingredient.index)) {
+        context.addIssue({code: 'custom', path: ['steps', stepNo, 'ingredients', position, 'index'], message: 'Choose each ingredient once from this recipe.'});
+      }
+      seen.add(ingredient.index);
+    }
+  }
+});
 export const filtersSchema = z.object({ingredients: z.string().max(2000).optional(), q: z.string().trim().max(100).default(''), maxCost: z.coerce.number().min(0).max(100000).optional(), maxTime: z.coerce.number().int().min(1).max(1440).optional(), sort: z.enum(['match', 'rating', 'recent', 'time', 'cost']).default('match')});
 export const credentials = z.object({email: z.email().max(254).transform(s => s.toLowerCase()), password: z.string().min(1).max(72)});
 export const registerSchema = credentials.extend({displayName: z.string().trim().min(2).max(60), password: z.string().min(12).max(72).refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Use no more than 72 UTF-8 bytes.')});

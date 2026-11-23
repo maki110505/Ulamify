@@ -34,7 +34,7 @@ test('Browse filters as you type and previews only the dish you choose', async (
   await search.fill('xyz');
   await expect(page.getByRole('heading', {name: 'No matching recipes.'})).toBeVisible();
   await search.fill('tinola');
-  await search.press('Tab');
+  await page.getByRole('button', {name: /Chicken tinola/}).focus();
   await page.keyboard.press('Enter');
   await expect(preview).toBeVisible();
   await open.click();
@@ -131,10 +131,15 @@ test('older and malformed browser drafts load safely and saved edits restore', a
   await page.goto('/share');
   await expect(page.getByLabel('Recipe name', {exact: true})).toHaveValue('Older draft');
   await expect(page.getByLabel('Category', {exact: true})).toHaveValue('Uncategorized');
+  await expect(page.getByLabel('Regional variation (optional)', {exact: true})).toHaveValue('');
+  await page.getByLabel('Regional variation (optional)', {exact: true}).fill('Saved regional draft.');
+  await page.getByLabel('Serving suggestion (optional)', {exact: true}).fill('Serve with rice.');
   await page.getByLabel('Recipe name', {exact: true}).fill('Saved browser draft');
   await page.getByRole('button', {name: 'Save draft', exact: true}).click();
   await page.reload();
   await expect(page.getByLabel('Recipe name', {exact: true})).toHaveValue('Saved browser draft');
+  await expect(page.getByLabel('Regional variation (optional)', {exact: true})).toHaveValue('Saved regional draft.');
+  await expect(page.getByLabel('Serving suggestion (optional)', {exact: true})).toHaveValue('Serve with rice.');
   await page.goto('/recipes/api-only-dish/edit');
   await expect(page.getByLabel('Recipe name', {exact: true})).toHaveValue(recipe.title);
   await page.getByLabel('Recipe name', {exact: true}).fill('Saved edit draft');

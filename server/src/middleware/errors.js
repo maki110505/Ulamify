@@ -5,6 +5,7 @@ export class HttpError extends Error {
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
   if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({success: false, error: {message: 'This account or contribution already exists.'}});
+  if (error.code === 'ER_ROW_IS_REFERENCED_2') return res.status(409).json({success: false, error: {message: 'This photo is still in use. Refresh and try again.'}});
   if (error.code === 'ER_NO_REFERENCED_ROW_2') return res.status(409).json({success: false, error: {message: 'The related content changed. Refresh and try again.'}});
   if (error instanceof ZodError) return res.status(400).json({success: false, error: {message: 'Please check the highlighted fields.', fields: error.issues.map(issue => ({path: issue.path.join('.'), message: issue.message}))}});
   const status = error.status >= 400 && error.status <= 599 ? error.status : 500;

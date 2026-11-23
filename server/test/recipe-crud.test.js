@@ -34,7 +34,8 @@ test('MySQL recipe CRUD enforces ownership, preserves complete edits and permits
     return {...result.json.data, cookie: result.cookie};
   }
   const body = {title: 'CRUD test dish', description: 'A temporary recipe for verifying recipe ownership.',
-    note: 'A kitchen note.', image: 'adobo', category: 'Chicken', cost: 125.50,
+    note: 'A kitchen note.', regionalVariation: 'Our family version from Batangas.',
+    servingSuggestion: 'Serve with warm rice.', image: 'adobo', category: 'Chicken', cost: 125.50,
     time: 25, servings: 3, ingredients: [{name: 'chicken', quantity: '½ kg'}, {name: 'bawang', quantity: '6 cloves, crushed'}],
     steps: [{title: 'Prepare', text: 'Prepare the ingredients.'}, {title: 'Cook', text: 'Cook the chicken thoroughly.'}]};
   try {
@@ -46,7 +47,22 @@ test('MySQL recipe CRUD enforces ownership, preserves complete edits and permits
     assert.equal(created.json.data.authorId, owner.id);
     assert.equal(created.json.data.author.username, owner.username);
     assert.equal(created.json.data.cost, 125.50);
+    assert.equal(created.json.data.regionalVariation, body.regionalVariation);
+    assert.equal(created.json.data.servingSuggestion, body.servingSuggestion);
+    assert.equal((await request('/recipes/' + recipeId, 'PUT', {...body, regionalVariation: 'x'.repeat(501)}, owner.cookie)).status, 400);
     assert.equal(created.json.data.ingredients[1].quantity, '6 cloves, crushed');
+    const withLinks = {...body, steps: [
+      {...body.steps[0], ingredients: [{index: 1, quantity: '3 cloves'}]},
+      {...body.steps[1], ingredients: [{index: 0}, {index: 1, quantity: 'Remaining 3 cloves'}]},
+    ]};
+    const linked = await request('/recipes/' + recipeId, 'PUT', withLinks, owner.cookie);
+    assert.equal(linked.status, 200);
+    assert.deepEqual(linked.json.data.steps, withLinks.steps);
+    assert.deepEqual((await request('/recipes/' + recipeId)).json.data.steps, withLinks.steps);
+    for (const ingredients of [[{index: 2}], [{index: -1}], [{index: 0}, {index: 0}], [{index: 0, quantity: 'x'.repeat(101)}]]) {
+      assert.equal((await request('/recipes/' + recipeId, 'PUT', {...body, steps: [{...body.steps[0], ingredients}]}, owner.cookie)).status, 400);
+      assert.deepEqual((await request('/recipes/' + recipeId)).json.data.steps, withLinks.steps);
+    }
     assert.equal((await request('/recipes/' + recipeId, 'PUT', body, other.cookie)).status, 403);
     assert.equal((await request('/recipes/' + recipeId, 'DELETE', null, other.cookie)).status, 403);
     assert.equal((await request('/my/recipes', 'GET', null, other.cookie)).json.data.length, 0);
@@ -58,6 +74,16 @@ test('MySQL recipe CRUD enforces ownership, preserves complete edits and permits
     assert.equal(updated.json.data.image, null);
     assert.deepEqual(updated.json.data.ingredients, edited.ingredients);
     assert.deepEqual(updated.json.data.steps, edited.steps);
+    const [[linksAfterEdit]] = await pool.execute('SELECT COUNT(*) AS count FROM recipe_step_ingredients WHERE recipe_id=?', [recipeId]);
+    assert.equal(linksAfterEdit.count, 0);
+    const {regionalVariation, servingSuggestion, ...legacyInput} = edited;
+    const legacyEdit = await request('/recipes/' + recipeId, 'PUT', legacyInput, owner.cookie);
+    assert.equal(legacyEdit.json.data.regionalVariation, regionalVariation);
+    assert.equal(legacyEdit.json.data.servingSuggestion, servingSuggestion);
+    const cleared = await request('/recipes/' + recipeId, 'PUT', {...edited, regionalVariation: '', servingSuggestion: ''}, owner.cookie);
+    assert.equal(cleared.json.data.regionalVariation, '');
+    assert.equal(cleared.json.data.servingSuggestion, '');
+    await request('/recipes/' + recipeId, 'PUT', edited, owner.cookie);
     // Admin status is read afresh from MySQL for the existing session.
     await pool.execute("UPDATE users SET role='admin' WHERE id=?", [other.id]);
     assert.equal((await request('/recipes/' + recipeId, 'PUT', body, other.cookie)).status, 403);
@@ -76,7 +102,10 @@ test('MySQL recipe CRUD enforces ownership, preserves complete edits and permits
     const [[savedReport]] = await pool.execute('SELECT target_id,recipe_id,target_excerpt FROM reports WHERE id=?', [reportId]);
     assert.equal(savedReport.target_id, recipeId);
     assert.equal(savedReport.recipe_id, null);
-    assert.equal(savedReport.target_excerpt, edited.title);
+    assert.ok(savedReport.target_excerpt.startsWith(edited.title));
+    assert.ok(savedReport.target_excerpt.includes(edited.regionalVariation));
+    assert.ok(savedReport.target_excerpt.includes(edited.servingSuggestion));
+    assert.ok(savedReport.target_excerpt.includes(edited.note));
   } finally {
     if (recipeId) await pool.execute('DELETE FROM moderation_decisions WHERE target_id=?', [recipeId]);
     if (reportId) await pool.execute('DELETE FROM reports WHERE id=?', [reportId]);

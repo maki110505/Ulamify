@@ -1,5 +1,13 @@
 # Ulamify
 
+## Keeping secrets out of GitHub
+
+Keep database passwords and the session secret in `server/.env`. Local `.env*` files are ignored; `.env.example` files contain only shareable placeholders. Never put secrets in `VITE_` variables, React code, or `client/public`: browser assets are public. The API URL and route names are public by design; authorization is enforced on the server.
+
+Private key files, local MySQL credential files, `backups/` and `dumps/` directories, and compressed SQL exports are also ignored. Keep real database exports in those directories rather than alongside the shareable schema and seed scripts. Ignore rules do not remove files already tracked by Git. If credentials are ever committed or published, rotate them and review Git history before pushing more changes.
+
+Before committing, run `git status` and `git diff --cached --name-only`. Shareable schema, migrations and sample seed data should remain tracked; private environment files and real account/database backups should not appear. GitHub saves committed code, so retain a separate private backup of `.env` and your MySQL data.
+
 **Sahog mo, ulam mo.** A JavaScript React + Tailwind CSS client and Node.js + Express server. The UI follows the [Ulamify Figma design](https://www.figma.com/design/YHRTC3rS446wP0nXbPP3N4?node-id=7-59).
 
 ## Run locally
@@ -71,7 +79,7 @@ Create your own account at `/register`. The sample cooks have **no demo login cr
 
 Accounts, recipes, ingredients, reviews, reports, favorites and login sessions now use MySQL and survive restarts. Login sessions expire eight hours after sign-in. Pantry selections and explicitly saved drafts remain in browser storage.
 
-The live repository is `server/src/data/mysql-store.js`. The original memory repository is used only when explicitly injected by unit tests. Image uploads are a later feature. Fifteen seed recipes have categories, prices, cooking times and instructions. The ten additional dishes use the app icon as a temporary photo fallback. Ratings come from individual reviews.
+The live repository is `server/src/data/mysql-store.js`. The original memory repository is used only when explicitly injected by unit tests. Members can upload recipe photos, replace or remove them, and publish without a photo. Processed image variants are stored in MySQL. Fifteen seed recipes have categories, prices, cooking times and instructions. The ten additional dishes use the app icon as a temporary photo fallback. Ratings come from individual reviews.
 
 The finder loads autocomplete suggestions, aliases and categories from MySQL. It filters by total recipe cost, cooking minutes and category. Best-match ranking compares percentages first, then the unrounded average rating. Matching uses distinct canonical ingredient names and checks names rather than quantities.
 
@@ -115,7 +123,7 @@ Phase 11 renders recipe titles, descriptions, authors, prices, times, ratings an
 
 All paths above use the `/api` prefix through `client/src/lib/api.js`. Requests include the HttpOnly cookie. Protected 401 responses trigger a fresh session check, and returning focus to the window refreshes account state. Favorites have separate loading/errors, and a confirmed save updates the local collection without a second mutation. Older requests cannot replace newer resource or account state.
 
-Pantry selections and explicitly saved drafts use browser localStorage. Draft loading validates older shapes and restores saved edits after verifying recipe ownership with the server. The photo picker uses bundled images. API-driven sections provide loading, retry and empty states, with browser regression coverage in `client/e2e/integration.spec.js`.
+Pantry selections and explicitly saved drafts use browser localStorage. Draft loading validates older shapes and restores saved edits after verifying recipe ownership with the server. The photo editor accepts JPEG, PNG or WebP uploads, optional descriptions and photo-free publishing. Legacy bundled image keys are preserved. API-driven sections provide loading, retry and empty states, with browser regression coverage in `client/e2e/integration.spec.js`.
 
 For an existing Phase 4 database, run `npm.cmd run db:sessions -w server` and enter the MySQL administrator password to add the session table. Existing recipes and accounts are preserved. New installations get this table from schema.sql. Signup now requires a unique username of 3–30 letters, digits, underscores or hyphens. Existing accounts can continue using email and password.
 
@@ -139,3 +147,19 @@ Use `npm.cmd run test:api` to enable all MySQL tests. The ordinary test command 
 To inspect the built client locally, run `npm.cmd run build` followed by `npm.cmd start` and open http://127.0.0.1:5000. This reads the configured MySQL database. Browser tests also use that database. The opt-in MySQL API test removes only its own test account, recipe and report.
 
 Tailwind uses the [official Vite integration](https://tailwindcss.com/docs/installation/using-vite) and CSS-first `@theme` configuration. Shared classes use Tailwind’s `@apply` inside component layers; responsive utilities and theme colors remain available directly in JSX.
+
+## Recipe photo uploads
+
+Run npm.cmd run db:media -w server once for an existing database, using the private MySQL administrator prompt. Fresh databases include the media tables and recipe fields in schema.sql.
+
+Photos are stored in MySQL with responsive WebP/JPEG variants. Include media_assets and media_variants in database backups. Run npm.cmd run media:prune -w server to delete unreferenced uploads older than seven days. Schedule maintenance during deployment. Run npm.cmd run media:optimize -w server after replacing a bundled source image.
+
+See [the phase 6 review](testing/upgrade-6-review.md) for upload limits, access controls, verification and storage tradeoffs.
+
+## Cooking companion
+
+Cooking mode includes three text sizes, Previous/Next navigation, ingredient quantities and a timer. Authors can select ingredients for each method step and supply optional partial quantities in the editor. Older recipes show the complete ingredient list.
+
+For an existing database, run `npm.cmd run db:cooking -w server` and enter the MySQL root password privately. Fresh installations include the table in `schema.sql`.
+
+The timer runs between steps, but resets when cooking mode is left, the page reloads, or the tab/browser closes. Background alerts may be delayed. See [the phase 7 review](testing/upgrade-7-review.md) for verification, commands and remaining manual accessibility checks.

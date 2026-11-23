@@ -2,7 +2,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { usePantry } from '../context/AppContext';
 import { useResource } from '../hooks/useResource';
-import { imageUrl, money } from '../lib/api';
+import { money } from '../lib/api';
+import { RecipePhoto } from '../components/RecipePhoto';
 import { Button, ErrorState, Loading, Notice } from '../components/ui';
 
 export default function Home() {
@@ -23,7 +24,7 @@ export default function Home() {
   }
   return <>
     <section className="hero" aria-labelledby="home-title">
-      {hero?.image && <img className="hero-image" src={imageUrl(hero.image)} alt={hero.title} width="1440" height="650" fetchPriority="high" />}
+      {hero?.image && <RecipePhoto key={hero.id + hero.image} image={hero.image} photo={hero.photo} description={hero.imageAlt} className="hero-image" alt={hero.title} sizes="100vw" width="1440" height="650" fetchPriority="high" />}
       <div className="hero-shade" />
       <div className="hero-inner">
         <div className="hero-copy"><p className="hero-wordmark">ulamify.</p><p className="eyebrow">Sahog mo, ulam mo.</p>
@@ -40,8 +41,8 @@ export default function Home() {
       <p className="muted">Start with a few ingredients. We’ll help you decide what to cook.</p>
       <form className="home-pantry-form" onSubmit={find}>
         <div className="field"><label htmlFor="home-ingredient">Add an ingredient</label>
-          <input id="home-ingredient" placeholder="Try chicken, garlic, or egg…" value={value} onChange={e => setValue(e.target.value)} maxLength={1000} />
-        </div><Button type="submit">Find recipes →</Button>
+          <input id="home-ingredient" aria-describedby="home-ingredient-help" placeholder="Try chicken, garlic, or egg…" value={value} onChange={e => setValue(e.target.value)} maxLength={1000} />
+        <p id="home-ingredient-help" className="small muted">Separate ingredients with commas, for example manok, bawang, toyo.</p></div><Button type="submit">Find recipes →</Button>
       </form>
       {ingredients.data?.length > 0 && <div className="popular-ingredients"><span className="small muted">Start with an ingredient</span>
         {ingredients.data.slice(0, 4).map(name => <button className="ingredient-chip" key={name}
@@ -55,7 +56,7 @@ export default function Home() {
         : !featured ? <Notice title="The recipe journal is ready for its first dish." action={<Button to="/share">Share a recipe →</Button>} />
         : <div className="editorial-pair">
           <Link className="featured-dish" to={'/recipes/' + featured.id}>
-            <img src={imageUrl(featured.image)} alt={featured.title} width="650" height="360" loading="lazy" />
+            <RecipePhoto key={featured.id + featured.image} image={featured.image} photo={featured.photo} description={featured.imageAlt} alt={featured.title} sizes="(max-width: 767px) 100vw, 50vw" width="650" height="360" loading="lazy" />
             <h2>{featured.title}</h2><p className="muted">{featured.author.displayName} · {featured.time} min · {money(featured.cost)} / recipe</p>
           </Link>
           <div className="recipe-journal"><h2 className="large-heading" id="community-title">Recipes worth<br />passing down.</h2>

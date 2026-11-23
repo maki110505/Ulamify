@@ -1,3 +1,4 @@
+import bundledPhotos from './bundledPhotos.json';
 const base = import.meta.env.VITE_API_URL || '';
 export async function api(path, options = {}) {
   let response;
@@ -18,4 +19,14 @@ export async function api(path, options = {}) {
 }
 export const send = (path, method, body) => api(path, {method, ...(body !== undefined ? {body: JSON.stringify(body)} : {})});
 export const money = amount => new Intl.NumberFormat('en-PH', {style: 'currency', currency: 'PHP', maximumFractionDigits: 0}).format(amount);
-export const imageUrl = image => image ? `/images/${image}.png` : '/favicon.svg';
+export const imageUrl = (image, width, format = 'jpeg') => {
+  if (!image) return '/favicon.svg';
+  if (image.startsWith('upload_')) return base + '/api/media/' + image + '/' + (width || 1600) + '.' + format;
+  const photo = bundledPhotos[image];
+  if (photo) return '/images/optimized/' + image + '-' + (width || photo.widths.at(-1)) + '.' + format;
+  return '/images/' + image + '.png';
+};
+export const imageMetadata = (image, photo) => photo || bundledPhotos[image];
+export async function uploadPhoto(file) {
+  return api('/media', {method: 'POST', body: file, headers: {'Content-Type': file.type}});
+}

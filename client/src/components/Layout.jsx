@@ -6,7 +6,7 @@ import { Button, Modal } from './ui';
 export function Header() {
   const {user} = useAuth(); const [menu, setMenu] = useState(false); const location = useLocation();
   useLayoutEffect(() => {setMenu(false);}, [location.pathname]);
-  const links = <><NavLink to="/find">Find a recipe</NavLink><NavLink to="/browse">Browse</NavLink><NavLink to="/community">Community</NavLink><NavLink to="/saved">Saved</NavLink>{user?.role === 'admin' && <NavLink to="/admin">Moderation</NavLink>}</>;
+  const links = <><NavLink to="/find">Find a recipe</NavLink><NavLink to="/browse">Browse</NavLink><NavLink to="/community">Community</NavLink><NavLink to="/saved">Saved</NavLink><NavLink to="/shopping-list">Shopping list</NavLink>{user?.role === 'admin' && <NavLink to="/admin">Moderation</NavLink>}</>;
   return <><header className="site-header"><Link className="wordmark" to="/" aria-label="Ulamify home">ulamify.</Link><nav className="desktop-links" aria-label="Main navigation">{links}</nav><div className="desktop-actions"><Button to={user ? '/my-recipes' : '/login'} variant="ghost">{user ? 'My kitchen' : 'Log in'}</Button><Button to="/share">Share recipe</Button></div><Button className="menu-button" variant="ghost" onClick={() => setMenu(true)} aria-expanded={menu} aria-haspopup="dialog">Menu</Button></header>{menu && <Modal title="ulamify." className="menu-dialog" onClose={() => setMenu(false)}><nav className="mobile-links" aria-label="Mobile navigation">{links}<Button to="/share">Share recipe</Button><Button to={user ? '/my-recipes' : '/login'} variant="secondary">{user ? 'My kitchen' : 'Log in'}</Button></nav></Modal>}</>;
 }
 export function Footer() {

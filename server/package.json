@@ -10,6 +10,11 @@
     "db:check": "node scripts/check-db.js",
     "db:sessions": "node scripts/check-db.js --sessions",
     "db:moderation": "node scripts/check-db.js --moderation",
+    "db:stories": "node scripts/check-db.js --stories",
+    "db:media": "node scripts/check-db.js --media",
+    "db:cooking": "node scripts/check-db.js --cooking",
+    "media:prune": "node scripts/prune-media.js",
+    "media:optimize": "node scripts/optimize-images.js",
     "admin:grant": "node scripts/grant-admin.js",
     "account:reset-password": "node scripts/reset-password.js",
     "test": "node --test",
@@ -23,6 +28,7 @@
     "express-session": "^1.18.2",
     "helmet": "^8.1.0",
     "mysql2": "^3.24.6",
+    "sharp": "^0.35.5",
     "zod": "^4.1.12"
   },
   "devDependencies": {

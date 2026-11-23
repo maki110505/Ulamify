@@ -70,14 +70,21 @@ try {
   }
   try {
     await verifyConnection();
-    const migration = ['sessions', 'moderation'].find(name => process.argv.includes('--' + name));
+    const migrations = {
+      cooking: {check: 'SELECT recipe_id,step_no,ingredient_id,quantity FROM recipe_step_ingredients LIMIT 0', ready: 'Cooking ingredient links ready.'},
+      sessions: {check: 'SELECT sid_hash,expires_at FROM sessions LIMIT 0', ready: 'Session table ready.'},
+      moderation: {check: 'SELECT id,reason FROM moderation_decisions LIMIT 0', ready: 'Moderation history ready.'},
+      stories: {check: 'SELECT regional_variation,serving_suggestion FROM recipes LIMIT 0', ready: 'Recipe story fields ready.'},
+      media: {check: 'SELECT r.media_asset_id,r.image_alt,m.variants,v.format FROM recipes r LEFT JOIN media_assets m ON m.id=r.media_asset_id LEFT JOIN media_variants v ON v.asset_id=m.id LIMIT 0', ready: 'Recipe media storage ready.'},
+    };
+    const migration = Object.keys(migrations).find(name => process.argv.includes('--' + name));
     if (migration) {
       provision(migration);
       const connection = await mysql.createConnection(options);
       try {
-        await connection.query(migration === 'sessions' ? 'SELECT sid_hash,expires_at FROM sessions LIMIT 0' : 'SELECT id,reason FROM moderation_decisions LIMIT 0');
+        await connection.query(migrations[migration].check);
       } finally { await connection.end(); }
-      console.log(migration === 'sessions' ? 'Session table ready.' : 'Moderation history ready.');
+      console.log(migrations[migration].ready);
     }
   } catch (error) {
     const initialSetup = ['ER_ACCESS_DENIED_ERROR', 'ER_BAD_DB_ERROR', 'ER_DBACCESS_DENIED_ERROR'].includes(error.code);

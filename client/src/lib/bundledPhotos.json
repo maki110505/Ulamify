@@ -1,0 +1,47 @@
+{
+  "adobo": {
+    "width": 1280,
+    "height": 960,
+    "widths": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "tinola": {
+    "width": 1280,
+    "height": 1707,
+    "widths": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "tortang-talong": {
+    "width": 1280,
+    "height": 850,
+    "widths": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "sinigang": {
+    "width": 1280,
+    "height": 1920,
+    "widths": [
+      320,
+      640,
+      1280
+    ]
+  },
+  "pancit": {
+    "width": 1280,
+    "height": 853,
+    "widths": [
+      320,
+      640,
+      1280
+    ]
+  }
+}

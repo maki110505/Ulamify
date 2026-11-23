@@ -22,7 +22,7 @@ export default function Account({register = false}) {
       {!register && (
         <section className="auth-story">
           <img src="/images/tinola.png" alt="A bowl of chicken tinola" width="650" height="630" />
-          <h2 className="large-heading">There’s a place<br />at this table for you.</h2>
+          <p className="large-heading">There’s a place<br />at this table for you.</p>
           <p className="muted">Save the recipes you love. Share the ones you grew up with.</p>
         </section>
       )}
@@ -32,7 +32,7 @@ export default function Account({register = false}) {
         ) : (
           <>
             <p className="eyebrow">Welcome home</p>
-            <h2 className="large-heading">Good to see<br />you again.</h2>
+            <h1 className="large-heading">Good to see<br />you again.</h1>
             <p className="muted">Log in to your Ulamify kitchen.</p>
           </>
         )}

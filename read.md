@@ -43,7 +43,7 @@ The interface follows the project’s Figma design, using a warm paper backgroun
 - The seed contains 15 Filipino recipes with ingredients, estimated cost, cooking time, categories, and instructions. Some added recipes use a temporary app-icon image fallback.
 - Attribution-only sample cooks have no login credentials.
 - Pantry selections and recipe drafts use browser local storage. Search activity is stored in MySQL.
-- Recipe photos are bundled. User image uploads are not implemented.
+- Recipe photos support authenticated uploads and existing bundled images. Processed uploads persist in MySQL and responsive variants are delivered to the client.
 
 ## Technology and folder structure
 
@@ -138,6 +138,8 @@ See testing/test-report.md and testing/test-cases.csv. MySQL tests use the confi
 
 The complete feature and accessibility upgrade sequence is in [UPGRADE-PLAN.md](UPGRADE-PLAN.md). It covers pantry results, shopping lists, Browse, recipe stories and photos, cooking tools, saved collections, password recovery, language support, performance, accessibility verification, and deployment.
 
+Upgrade phase 1 has a recorded local baseline and shared accessibility fixes. See [the phase 1 review](testing/upgrade-1-review.md) for the checks performed and human evaluation still required. Upgrade phase 2 now provides clearer matches and missing-quantity review. See [the phase 2 review](testing/upgrade-2-review.md). Upgrade phase 3 now adds editable browser shopping lists with bought marks, copy and print. See [the phase 3 review](testing/upgrade-3-review.md). Upgrade phase 4 adds editorial discovery collections, clearer Browse previews, history and focus handling. See [the phase 4 review](testing/upgrade-4-review.md). Upgrade phase 5 adds optional regional variation and serving suggestions, author story presentation, editor preview, and compatibility for older updates and drafts. See [the phase 5 review](testing/upgrade-5-review.md). Upgrade phase 6 adds secure photo upload, replacement/removal, descriptions, photo-free recipes, and responsive images stored in MySQL. See [the phase 6 review](testing/upgrade-6-review.md). Upgrade phase 7 adds a cooking companion with text sizes, step-specific quantities, accessible navigation and an explicit page-local timer. See [the phase 7 review](testing/upgrade-7-review.md). Upgrade phase 8, private saved-recipe collections, is next.
+
 ### Before public launch
 
 1. Phase 13 deployment is not complete. Choose and configure hosting for the frontend, persistent Express server, and hosted MySQL database.
@@ -149,7 +151,7 @@ The complete feature and accessibility upgrade sequence is in [UPGRADE-PLAN.md](
 ### Product and school project follow-up
 
 - Continue reviewing the pages. Fix any visual problems or bugs reported during use.
-- Replace temporary recipe image fallbacks and add secure image upload if desired.
+- Verify hosted photo persistence and backup restoration during the production launch phase; local photo uploads are implemented.
 - Complete the four optional participant usability tasks if the school paper requires participant testing.
 - Add production monitoring and any additional account safeguards needed after selecting a host.
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useResource } from '../hooks/useResource';
 import { send } from '../lib/api';
@@ -201,6 +201,10 @@ export default function Admin({login = false}) {
   const [error, setError] = useState(null);
   const admin = session.data;
   const view = Object.hasOwn(sections, params.get('view')) ? params.get('view') : 'overview';
+  useLayoutEffect(() => {
+    window.scrollTo({top: 0, left: 0, behavior: 'instant'});
+    document.getElementById('desk-main')?.focus({preventScroll: true});
+  }, [location.pathname, view]);
   useEffect(() => {
     const refresh = () => session.reload();
     window.addEventListener('ulamify:desk-unauthorized', refresh);

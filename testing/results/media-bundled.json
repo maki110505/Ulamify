@@ -1,0 +1,32 @@
+[
+  {
+    "key": "adobo",
+    "originalBytes": 418703,
+    "largestWebpBytes": 277998,
+    "largestJpegBytes": 376523
+  },
+  {
+    "key": "tinola",
+    "originalBytes": 578295,
+    "largestWebpBytes": 333532,
+    "largestJpegBytes": 530169
+  },
+  {
+    "key": "tortang-talong",
+    "originalBytes": 421335,
+    "largestWebpBytes": 299832,
+    "largestJpegBytes": 381014
+  },
+  {
+    "key": "sinigang",
+    "originalBytes": 704756,
+    "largestWebpBytes": 472278,
+    "largestJpegBytes": 654897
+  },
+  {
+    "key": "pancit",
+    "originalBytes": 214411,
+    "largestWebpBytes": 105856,
+    "largestJpegBytes": 200099
+  }
+]

@@ -98,3 +98,17 @@ test('clipboard and storage failures offer usable feedback and manual text', asy
   await expect(page.getByRole('heading', {name: 'Your shopping list is ready.'})).toBeVisible();
 });
 
+
+test('Filipino shopping labels preserve canonical ingredient names', async ({page}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('ulamify.language', 'fil');
+    localStorage.setItem('ulamify.shopping.v1', JSON.stringify({version: 1, items: [{id: 'one', recipeId: 'list-one', recipeTitle: 'First dish', servings: 3, sourceName: 'vinegar', name: 'vinegar', quantity: '1 cup', bought: false}]}));
+  });
+  await page.goto('/shopping-list');
+  await expect(page.getByRole('heading', {name: 'Listahan ng pamimili'})).toBeVisible();
+  await expect(page.locator('.shopping-page')).toContainText('1 cup suka');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {value: {writeText: async value => {window.shoppingCopied = value;}}, configurable: true}));
+  await page.getByRole('button', {name: 'Kopyahin ang listahan'}).click();
+  expect(await page.evaluate(() => window.shoppingCopied)).toContain('1 cup suka');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ulamify.shopping.v1')).items[0].name)).toBe('vinegar');
+});

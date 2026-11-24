@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {useLanguage} from '../context/LanguageContext';
+import {translateMessage, validityMessage} from '../lib/formLanguage';
 
 // Local counterparts of the Figma Button and InputField. The referenced
 // community-library "primitives" package is not part of this repository.
@@ -9,20 +11,21 @@ export function Button({to, variant = 'primary', className = '', children, ...pr
 }
 const FormErrors = createContext(null);
 export const fieldError = (error, name) => error?.fields?.filter(field => field.path === name).map(field => field.message).join(' ');
-export function FieldError({name, id}) {const error = useContext(FormErrors); const message = fieldError(error, name); return message ? <small className="field-error" id={id}>{message}</small> : null;}
+export function FieldError({name, id}) {const error = useContext(FormErrors); const {language} = useLanguage(); const message = fieldError(error, name); return message ? <small className="field-error" id={id}>{translateMessage(message, language)}</small> : null;}
 export function Form({error, onError, onSubmit, children, ...props}) {
   const id = useId();
+  const {language} = useLanguage();
   function submit(event) {
     const fields = [];
     for (const [index, element] of Array.from(event.currentTarget.elements).entries()) {
       if (!element.willValidate || element.validity.valid) continue;
       if (!element.id) element.id = `${id}-field-${index}`;
       const path = element.name || element.id;
-      if (!fields.some(field => field.path === path)) fields.push({path, id: element.id, message: element.validationMessage});
+      if (!fields.some(field => field.path === path)) fields.push({path, id: element.id, message: validityMessage(element, language)});
     }
     if (fields.length) {
       event.preventDefault();
-      const problem = Object.assign(new Error('Please check the following fields.'), {fields});
+      const problem = Object.assign(new Error(translateMessage('Please check the following fields.', language)), {fields});
       if (onError) onError(problem); else event.currentTarget.reportValidity();
       return;
     }
@@ -32,9 +35,10 @@ export function Form({error, onError, onSubmit, children, ...props}) {
 }
 export function InputField({label, error: suppliedError, help, className = '', multiline = false, id: providedId, 'aria-describedby': describedBy, ...props}) {
   const errors = useContext(FormErrors); const error = suppliedError || fieldError(errors, props.name);
+  const {language} = useLanguage();
   const generatedId = useId(); const id = providedId || generatedId; const Component = multiline ? 'textarea' : 'input';
   const description = [describedBy, help && `${id}-help`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
-  return <div className={`field ${className}`}><label htmlFor={id}>{label}</label><Component id={id} aria-invalid={error ? true : undefined} aria-describedby={description} {...props} />{help && <small id={`${id}-help`} className="muted">{help}</small>}{error && <small id={`${id}-error`} className="field-error">{error}</small>}</div>;
+  return <div className={`field ${className}`}><label htmlFor={id}>{label}</label><Component id={id} aria-invalid={error ? true : undefined} aria-describedby={description} {...props} />{help && <small id={`${id}-help`} className="muted">{help}</small>}{error && <small id={`${id}-error`} className="field-error">{translateMessage(error, language)}</small>}</div>;
 }
 export function Heading({eyebrow, title, description}) {return <header className="page-heading">{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <p className="muted">{description}</p>}</header>;}
 export function Notice({title, children, action, error = false}) {return <div className={`notice ${error ? 'notice--error' : ''}`} role={error ? 'alert' : 'status'}>{title && <h2>{title}</h2>}{children && <p>{children}</p>}{action}</div>;}
@@ -52,6 +56,7 @@ export function Loading() {
 export function ErrorState({error, retry}) {return <Notice error title={error.status === 404 ? 'This recipe is no longer here.' : 'We couldn’t load this just yet.'} action={retry ? <Button onClick={retry}>Try again</Button> : <Button to="/browse">Browse recipes →</Button>}>{error.message}</Notice>;}
 export function FormError({error}) {
   const ref = useRef(null); const id = useId(); const [entries, setEntries] = useState([]);
+  const {language} = useLanguage();
   useEffect(() => {
     if (!error || !ref.current) {setEntries([]); return;}
     const form = ref.current.closest('form');
@@ -67,7 +72,7 @@ export function FormError({error}) {
     const frame = requestAnimationFrame(() => ref.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [error, id]);
-  return error ? <div className="form-error" role="alert" tabIndex={-1} ref={ref} aria-labelledby={id}><p id={id}>{error.message}</p>{entries.length > 0 && <ul>{entries.map((field, i) => <li key={i}>{field.target ? <a href={'#' + field.target.id} onClick={event => {event.preventDefault(); field.target.focus(); field.target.scrollIntoView({block: 'center', behavior: 'instant'});}}>{field.label}: {field.message}</a> : <>{field.label}: {field.message}</>}</li>)}</ul>}</div> : null;
+  return error ? <div className="form-error" role="alert" tabIndex={-1} ref={ref} aria-labelledby={id}><p id={id}>{translateMessage(error.message, language)}</p>{entries.length > 0 && <ul>{entries.map((field, i) => <li key={i}>{field.target ? <a href={'#' + field.target.id} onClick={event => {event.preventDefault(); field.target.focus(); field.target.scrollIntoView({block: 'center', behavior: 'instant'});}}>{field.label}: {translateMessage(field.message, language)}</a> : <>{field.label}: {translateMessage(field.message, language)}</>}</li>)}</ul>}</div> : null;
 }
 export function Modal({title, children, onClose, className = ''}) {
   const ref = useRef(null); const id = useId();

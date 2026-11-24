@@ -1,4 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
+import {useLanguage} from '../context/LanguageContext';
+import {interfaceWords} from '../lib/interfaceWords';
 import { useState } from 'react';
 import { usePantry } from '../context/AppContext';
 import { useResource } from '../hooks/useResource';
@@ -7,6 +9,7 @@ import { RecipePhoto } from '../components/RecipePhoto';
 import { Button, ErrorState, Loading, Notice } from '../components/ui';
 
 export default function Home() {
+  const {language} = useLanguage(); const w = interfaceWords[language];
   const [value, setValue] = useState('');
   const {setPantry, addIngredient} = usePantry();
   const navigate = useNavigate();
@@ -28,30 +31,30 @@ export default function Home() {
       <div className="hero-shade" />
       <div className="hero-inner">
         <div className="hero-copy"><p className="hero-wordmark">ulamify.</p><p className="eyebrow">Sahog mo, ulam mo.</p>
-          <h1 id="home-title">Good food starts<br className="desktop-break" /> with what you have.</h1>
-          <p>Find Filipino recipes for the ingredients already in your kitchen.</p>
-          <Button to="/find" variant="accent">Find my next ulam →</Button>
+          <h1 id="home-title" lang={language}>{w.homeHeadline}</h1>
+          <p>{w.homeHelp}</p>
+          <Button to="/find" variant="accent">{w.homeAction}</Button>
         </div>
-        {hero && <div className="hero-caption"><p className="eyebrow">From a home kitchen</p>
+        {hero && <div className="hero-caption"><p className="eyebrow">{w.homeFrom}</p>
           <Link to={'/recipes/' + hero.id}>{hero.title} · {hero.author.displayName}</Link></div>}
       </div>
     </section>
     <section className="section home-pantry" aria-labelledby="pantry-title">
-      <p className="eyebrow">Open your pantry</p><h2 className="large-heading" id="pantry-title">What’s in your kitchen?</h2>
-      <p className="muted">Start with a few ingredients. We’ll help you decide what to cook.</p>
+      <p className="eyebrow">{w.openPantry}</p><h2 className="large-heading" id="pantry-title">{w.kitchen}</h2>
+      <p className="muted">{w.kitchenHelp}</p>
       <form className="home-pantry-form" onSubmit={find}>
-        <div className="field"><label htmlFor="home-ingredient">Add an ingredient</label>
+        <div className="field"><label htmlFor="home-ingredient">{w.addIngredient}</label>
           <input id="home-ingredient" aria-describedby="home-ingredient-help" placeholder="Try chicken, garlic, or egg…" value={value} onChange={e => setValue(e.target.value)} maxLength={1000} />
-        <p id="home-ingredient-help" className="small muted">Separate ingredients with commas, for example manok, bawang, toyo.</p></div><Button type="submit">Find recipes →</Button>
+        <p id="home-ingredient-help" className="small muted">{w.separated}</p></div><Button type="submit">{w.findRecipes}</Button>
       </form>
-      {ingredients.data?.length > 0 && <div className="popular-ingredients"><span className="small muted">Start with an ingredient</span>
+      {ingredients.data?.length > 0 && <div className="popular-ingredients"><span className="small muted">{w.startIngredient}</span>
         {ingredients.data.slice(0, 4).map(name => <button className="ingredient-chip" key={name}
           onClick={() => {addIngredient(name); navigate('/find');}}>{name}<span aria-hidden="true">+</span></button>)}
       </div>}
     </section>
     <section className="section home-community" aria-labelledby="community-title">
-      <p className="eyebrow">From our home kitchens</p>
-      {(recipes.loading || recipes.error || !featured) && <h2 className="large-heading" id="community-title">Recipes worth passing down.</h2>}
+      <p className="eyebrow">{w.homeCommunity}</p>
+      {(recipes.loading || recipes.error || !featured) && <h2 className="large-heading" id="community-title">{w.homeWorth}</h2>}
       {recipes.loading ? <Loading /> : recipes.error ? <ErrorState error={recipes.error} retry={recipes.reload} />
         : !featured ? <Notice title="The recipe journal is ready for its first dish." action={<Button to="/share">Share a recipe →</Button>} />
         : <div className="editorial-pair">
@@ -59,11 +62,11 @@ export default function Home() {
             <RecipePhoto key={featured.id + featured.image} image={featured.image} photo={featured.photo} description={featured.imageAlt} alt={featured.title} sizes="(max-width: 767px) 100vw, 50vw" width="650" height="360" loading="lazy" />
             <h2>{featured.title}</h2><p className="muted">{featured.author.displayName} · {featured.time} min · {money(featured.cost)} / recipe</p>
           </Link>
-          <div className="recipe-journal"><h2 className="large-heading" id="community-title">Recipes worth<br />passing down.</h2>
+          <div className="recipe-journal"><h2 className="large-heading" id="community-title">{w.homeWorth}</h2>
             {journal.map(recipe => <Link className="journal-entry" to={'/recipes/' + recipe.id} key={recipe.id}>
               <h3>{recipe.title}</h3><p className="muted">{recipe.description}</p><p className="small muted">by {recipe.author.displayName}</p>
             </Link>)}
-            <Button to="/browse" variant="secondary">Explore community recipes →</Button>
+            <Button to="/browse" variant="secondary">{w.homeExplore}</Button>
           </div>
         </div>}
     </section>

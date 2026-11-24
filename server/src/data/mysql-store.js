@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { HttpError } from '../middleware/errors.js';
 import { normalizeIngredient } from '../services/matching.js';
 import { recordDecision } from './decisions.js';
@@ -9,6 +9,10 @@ export function publicUser(row) {
 }
 
 export function createMysqlStore(pool) {
+  function sourceHash(recipe) {
+    const source = {title: recipe.title, description: recipe.description, note: recipe.note || '', regionalVariation: recipe.regionalVariation || '', servingSuggestion: recipe.servingSuggestion || '', ingredients: recipe.ingredients, steps: recipe.steps};
+    return createHash('sha256').update(JSON.stringify(source)).digest('hex');
+  }
   async function transaction(work) {
     const connection = await pool.getConnection();
     try {
@@ -43,11 +47,13 @@ export function createMysqlStore(pool) {
       const [ingredients] = await connection.execute('SELECT ri.*, i.name FROM recipe_ingredients ri JOIN ingredients i ON i.id = ri.ingredient_id WHERE ri.recipe_id IN (' + placeholders + ') ORDER BY ri.position_no', recipeIds);
       const [steps] = await connection.execute('SELECT * FROM recipe_steps WHERE recipe_id IN (' + placeholders + ') ORDER BY step_no', recipeIds);
       const [stepIngredients] = await connection.execute('SELECT si.*,ri.position_no FROM recipe_step_ingredients si JOIN recipe_ingredients ri ON ri.recipe_id=si.recipe_id AND ri.ingredient_id=si.ingredient_id WHERE si.recipe_id IN (' + placeholders + ') ORDER BY si.step_no,ri.position_no', recipeIds);
+      const [translations] = await connection.execute('SELECT * FROM recipe_translations WHERE recipe_id IN (' + placeholders + ')', recipeIds);
       const [reviews] = await connection.execute('SELECT * FROM reviews WHERE recipe_id IN (' + placeholders + ') ORDER BY created_at, id', recipeIds);
       const userIds = [...new Set([...rows.map(r => r.author_id), ...reviews.map(r => r.user_id)])];
       const [users] = await connection.execute('SELECT id,username,display_name,location,bio,role FROM users WHERE id IN (' + userIds.map(() => '?').join(',') + ')', userIds);
       const authors = new Map(users.map(u => [u.id, publicUser(u)]));
-      return rows.map(r => ({
+      return rows.map(r => {
+        const recipe = {
         id: r.id, authorId: r.author_id, author: authors.get(r.author_id),
         title: r.title, description: r.description, note: r.note, image: r.image_key,
         imageAlt: r.image_alt || '',
@@ -65,7 +71,14 @@ export function createMysqlStore(pool) {
           id: v.id, recipeId: v.recipe_id, userId: v.user_id, rating: v.rating,
           text: v.body, createdAt: v.created_at.toISOString(), author: authors.get(v.user_id),
         })),
-      }));
+        };
+        const translated = translations.find(row => row.recipe_id === r.id);
+        if (translated) {
+          recipe.originalLanguage = translated.original_language;
+          if (translated.content?.title) recipe.translation = {...translated.content, language: translated.translated_language, needsReview: translated.source_hash !== sourceHash(recipe)};
+        }
+        return recipe;
+      });
     }
     return connection ? read(connection) : transaction(read);
   }
@@ -115,6 +128,14 @@ export function createMysqlStore(pool) {
           await connection.execute('INSERT INTO recipe_step_ingredients(recipe_id,step_no,ingredient_id,quantity) VALUES(?,?,?,?)',
             [recipeId, index + 1, ingredientIds[item.index], item.quantity || null]);
         }
+      }
+      if (input.translation === null && input.originalLanguage === 'fil') {
+        await connection.execute("INSERT INTO recipe_translations(recipe_id,original_language,translated_language,content,source_hash) VALUES(?,'fil','en',?,'') ON DUPLICATE KEY UPDATE original_language='fil',translated_language='en',content=VALUES(content),source_hash=''", [recipeId, '{}']);
+      } else if (input.translation === null) await connection.execute('DELETE FROM recipe_translations WHERE recipe_id=?', [recipeId]);
+      else if (input.translation) {
+        const [current] = await recipes([recipeId], connection);
+        const {language, ...content} = input.translation;
+        await connection.execute('INSERT INTO recipe_translations(recipe_id,original_language,translated_language,content,source_hash) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE original_language=VALUES(original_language),translated_language=VALUES(translated_language),content=VALUES(content),source_hash=VALUES(source_hash)', [recipeId, input.originalLanguage || 'en', language, JSON.stringify(content), sourceHash(current)]);
       }
     });
     return recipeId;

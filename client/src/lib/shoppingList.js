@@ -1,3 +1,4 @@
+import {ingredientLabel} from './ingredientLabels';
 const storageKey = 'ulamify.shopping.v1';
 export const shoppingChanged = 'ulamify:shopping-changed';
 let memory = [];
@@ -72,13 +73,13 @@ export function groupShoppingItems(items, normalize) {
   return [...groups.values()];
 }
 
-export function shoppingText(items, normalize) {
-  const lines = ['Ulamify shopping list', ''];
+export function shoppingText(items, normalize, language = 'en') {
+  const lines = [language === 'fil' ? 'Listahan ng pamimili sa Ulamify' : 'Ulamify shopping list', ''];
   for (const group of groupShoppingItems(items, normalize)) {
-    lines.push(group.name);
+    lines.push(ingredientLabel(group.name, language));
     for (const row of group.items) {
-      lines.push(`  ${row.bought ? '[x]' : '[ ]'} ${row.quantity} ${row.name}`);
-      lines.push(`      ${row.recipeTitle} — ${row.servings} servings`);
+      lines.push(`  ${row.bought ? '[x]' : '[ ]'} ${row.quantity} ${ingredientLabel(row.name, language)}`);
+      lines.push(`      ${row.recipeTitle} — ${row.servings} ${language === 'fil' ? 'serving' : 'servings'}`);
     }
     lines.push('');
   }

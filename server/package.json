@@ -15,6 +15,7 @@
     "db:cooking": "node scripts/check-db.js --cooking",
     "db:collections": "node scripts/check-db.js --saved-collections",
     "db:recovery": "node scripts/check-db.js --recovery",
+    "db:translations": "node scripts/check-db.js --translations",
     "mail:setup": "node scripts/setup-mail.js",
     "mail:dev": "node scripts/mail-dev.js",
     "media:prune": "node scripts/prune-media.js",

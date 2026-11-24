@@ -3,14 +3,23 @@ import { Link, useParams } from 'react-router-dom';
 import { useResource } from '../hooks/useResource';
 import { Button, ErrorState, Loading, Notice } from '../components/ui';
 import { CookingTimer } from '../components/CookingTimer';
+import {useLanguage} from '../context/LanguageContext';
+import {cookingWords} from '../lib/cookingLanguage';
+import {translatedRecipe} from '../lib/recipeTranslation';
+import {ingredientLabel} from '../lib/ingredientLabels';
 
 function initialTextSize() {
   try {const value = Number(localStorage.getItem('ulamify.cooking.text')); return [0, 1, 2].includes(value) ? value : 0;} catch {return 0;}
 }
 function IngredientList({items}) {
-  return <ul className="cooking-ingredients">{items.map((item, index) => <li key={index}><span>{item.name}</span><strong>{item.quantity}</strong></li>)}</ul>;
+  const {language} = useLanguage();
+  return <ul className="cooking-ingredients">{items.map((item, index) => <li key={index}><span>{ingredientLabel(item.name, language)}</span><strong>{item.quantity}</strong></li>)}</ul>;
 }
-function CookingCompanion({recipe}) {
+function CookingCompanion({recipe: original}) {
+  const {language} = useLanguage(); const w = cookingWords[language];
+  const [showOriginal, setShowOriginal] = useState(false);
+  const translationView = translatedRecipe(original, language);
+  const view = showOriginal ? {recipe: original, translated: false} : translationView; const recipe = view.recipe; const contentLanguage = view.translated ? language : original.originalLanguage || undefined;
   const [index, setIndex] = useState(0);
   const [size, setSize] = useState(initialTextSize);
   const heading = useRef(null);
@@ -20,21 +29,22 @@ function CookingCompanion({recipe}) {
   const step = recipe.steps[index];
   const selected = (step.ingredients || []).flatMap(item => recipe.ingredients[item.index] ? [{...recipe.ingredients[item.index], quantity: item.quantity || recipe.ingredients[item.index].quantity}] : []);
   function navigateStep(next) {moveFocus.current = true; setIndex(next);}
-  return <section className={`cooking-mode cooking-size-${size}`}>
-    <Link to={`/recipes/${recipe.id}`}>← Back to recipe</Link>
-    <header className="cooking-heading"><p className="eyebrow">Cooking with Ulamify</p><h1>{recipe.title}</h1><p className="muted">{recipe.servings} servings · {recipe.time} minutes</p></header>
-    <div className="cooking-toolbar" role="group" aria-label="Cooking text size"><span>Instruction text</span><Button variant="secondary" onClick={() => setSize(value => value - 1)} disabled={size === 0}>Smaller text</Button><Button variant="secondary" onClick={() => setSize(value => value + 1)} disabled={size === 2}>Larger text</Button></div>
-    <p id="cooking-step-count" className="eyebrow">Step {index + 1} of {recipe.steps.length}</p>
-    <progress value={index + 1} max={recipe.steps.length} aria-label="Cooking progress" />
+  return <section className={`cooking-mode cooking-size-${size}`} lang={language}>
+    <Link to={`/recipes/${recipe.id}`}>{w.back}</Link>
+    <header className="cooking-heading">{language !== (original.originalLanguage || "en") && <p className="small muted">{showOriginal ? (language === "fil" ? "Ipinapakita ang orihinal na recipe." : "Showing the original recipe.") : view.translated ? (language === "fil" ? "Salin ng may-akda · Orihinal: Ingles" : "Author’s translation · Original: Filipino") : (language === "fil" ? "Ipinapakita ang orihinal; walang napapanahong salin." : "Showing the original; no current translation is available.")}</p>}<p className="eyebrow">{w.heading}</p><h1 lang={contentLanguage}>{recipe.title}</h1><p className="muted">{recipe.servings} {w.servings} · {recipe.time} {w.minutes}</p></header>
+    {translationView.translated && <Button variant="secondary" onClick={() => setShowOriginal(value => !value)}>{showOriginal ? (language === "fil" ? "Tingnan ang salin" : "Show translation") : (language === "fil" ? "Tingnan ang orihinal" : "Show original")}</Button>}
+    <div className="cooking-toolbar" role="group" aria-label={w.textGroup}><span>{w.text}</span><Button variant="secondary" onClick={() => setSize(value => value - 1)} disabled={size === 0}>{w.smaller}</Button><Button variant="secondary" onClick={() => setSize(value => value + 1)} disabled={size === 2}>{w.larger}</Button></div>
+    <p id="cooking-step-count" className="eyebrow">{w.step} {index + 1} {w.of} {recipe.steps.length}</p>
+    <progress value={index + 1} max={recipe.steps.length} aria-label={w.progress} />
     <div className="cooking-workspace"><div>
-      <div className="cooking-step"><h2 ref={heading} tabIndex={-1} aria-describedby="cooking-step-count step-instructions">{step.title}</h2><p id="step-instructions">{step.text}</p></div>
-      <section className="cooking-context" aria-labelledby="step-ingredients-heading"><h3 id="step-ingredients-heading">{selected.length ? 'For this step' : 'Ingredients for this recipe'}</h3>{!selected.length && <p className="small muted">The author hasn’t linked ingredients to this step. Here’s the full list.</p>}<IngredientList items={selected.length ? selected : recipe.ingredients} /></section>
-      <nav className="cooking-controls" aria-label="Cooking steps"><Button variant="secondary" disabled={index === 0} onClick={() => navigateStep(index - 1)}>Previous step</Button>{index < recipe.steps.length - 1 ? <Button onClick={() => navigateStep(index + 1)}>Next step →</Button> : <Button to={`/recipes/${recipe.id}`}>Done — back to recipe ✓</Button>}</nav>
+      <div className="cooking-step"><h2 lang={contentLanguage} ref={heading} tabIndex={-1} aria-describedby="cooking-step-count step-instructions">{step.title}</h2><p lang={contentLanguage} id="step-instructions">{step.text}</p></div>
+      <section className="cooking-context" aria-labelledby="step-ingredients-heading"><h3 id="step-ingredients-heading">{selected.length ? w.forStep : w.allForRecipe}</h3>{!selected.length && <p className="small muted">{w.noLinks}</p>}<IngredientList items={selected.length ? selected : recipe.ingredients} /></section>
+      <nav className="cooking-controls" aria-label={w.nav}><Button variant="secondary" disabled={index === 0} onClick={() => navigateStep(index - 1)}>{w.previous}</Button>{index < recipe.steps.length - 1 ? <Button onClick={() => navigateStep(index + 1)}>{w.next}</Button> : <Button to={`/recipes/${recipe.id}`}>{w.done}</Button>}</nav>
     </div><aside className="cooking-reference">
-      <details><summary>All ingredients ({recipe.ingredients.length})</summary><IngredientList items={recipe.ingredients} /></details>
+      <details><summary>{w.all} ({recipe.ingredients.length})</summary><IngredientList items={recipe.ingredients} /></details>
       <CookingTimer />
     </aside></div>
-    <p className="small muted">Keep your hands clean when returning to your device.</p>
+    <p className="small muted">{w.hygiene}</p>
   </section>;
 }
 export default function Cooking() {

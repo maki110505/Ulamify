@@ -1,4 +1,6 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {useLanguage} from '../context/LanguageContext';
+import {translatedRecipe} from '../lib/recipeTranslation';
 import {Link, useSearchParams} from 'react-router-dom';
 import {useResource} from '../hooks/useResource';
 import {Button, ErrorState, Heading, Loading, Notice} from '../components/ui';
@@ -6,6 +8,7 @@ import {RecipePhoto} from '../components/RecipePhoto';
 import {money} from '../lib/api';
 
 export default function Browse() {
+  const {language} = useLanguage(); const fil = language === 'fil';
   const [params, setParams] = useSearchParams();
   const collection = params.get('collection') || 'all';
   const search = params.get('q') || '';
@@ -20,12 +23,11 @@ export default function Browse() {
   if (collection !== 'all') query.set('collection', collection);
   const result = useResource(`/recipes?${query}`);
   const term = search.normalize('NFKC').trim().toLowerCase();
-  const rows = (result.data || []).filter(recipe =>
-    `${recipe.title} ${recipe.author.displayName}`.normalize('NFKC').toLowerCase().includes(term)
-  );
+  const localized = useMemo(() => (result.data || []).map(original => ({original, view: translatedRecipe(original, language)})), [result.data, language]);
+  const rows = localized.filter(({original, view}) => `${original.title} ${view.recipe.title} ${original.author.displayName}`.normalize('NFKC').toLowerCase().includes(term)).map(({view}) => view.recipe);
   const selected = rows.find(recipe => recipe.id === selectedId);
   const activeCollection = collections.data?.find(item => item.id === collection);
-  const heading = term ? `${rows.length} matching recipe${rows.length === 1 ? '' : 's'}` : `${rows.length} recipe${rows.length === 1 ? '' : 's'}`;
+  const heading = fil ? `${rows.length} ${term ? 'tugmang ' : ''}recipe` : term ? `${rows.length} matching recipe${rows.length === 1 ? '' : 's'}` : `${rows.length} recipe${rows.length === 1 ? '' : 's'}`;
 
   function choose(id, button) {
     selectedButton.current = button;
@@ -62,7 +64,7 @@ export default function Browse() {
   }, [heading, term, collection, activeCollection?.label, result.loading, result.error]);
 
   return <div className="section browse-page">
-    <Heading eyebrow="The recipe journal" title={<>Everyday dishes.<br />Extraordinary home cooks.</>} description="Find your comfort food, a quick dinner, or something new to pass around." />
+    <Heading eyebrow={fil ? "Mga recipe" : "The recipe journal"} title={fil ? "Mga pagkaing pang-araw-araw. Mga lutong bahay." : <>Everyday dishes.<br />Extraordinary home cooks.</>} description={fil ? "Hanapin ang paborito mong pagkain, mabilis na hapunan, o bagong recipe na maibabahagi." : "Find your comfort food, a quick dinner, or something new to pass around."} />
     <div className="collection-tabs" role="group" aria-label="Recipe collections">
       {(collections.data || [{id: 'all', label: 'All recipes'}]).map(item =>
         <Button key={item.id} variant={collection === item.id ? 'primary' : 'ghost'} aria-pressed={collection === item.id}
@@ -71,18 +73,18 @@ export default function Browse() {
     {collections.error && <p role="status" className="small">Collections couldn’t load. <button type="button" className="text-button" onClick={collections.reload}>Retry collections</button></p>}
     {activeCollection && <p className="small muted">{activeCollection.description}</p>}
     <div role="search" className="browse-search">
-      <label className="sr-only" htmlFor="browse-search">Search recipes or cooks</label>
-      <input ref={searchInput} id="browse-search" type="search" value={search} maxLength={100} placeholder="Search recipes or home cooks…"
+      <label className="sr-only" htmlFor="browse-search">{fil ? 'Maghanap ng recipe o kusinero' : 'Search recipes or cooks'}</label>
+      <input ref={searchInput} id="browse-search" type="search" value={search} maxLength={100} placeholder={fil ? "Maghanap ng recipe o kusinero…" : "Search recipes or home cooks…"}
         aria-describedby="browse-search-help" onChange={e => changeSearch(e.target.value)} />
-      {search && <Button variant="secondary" onClick={() => {changeSearch(''); searchInput.current?.focus();}}>Clear search</Button>}
+      {search && <Button variant="secondary" onClick={() => {changeSearch(''); searchInput.current?.focus();}}>{fil ? 'Burahin ang paghahanap' : 'Clear search'}</Button>}
     </div>
-    <p id="browse-search-help" className="small muted">Choose a dish from the results to preview it.</p>
+    <p id="browse-search-help" className="small muted">{fil ? 'Pumili ng ulam sa resulta para makita ang preview.' : 'Choose a dish from the results to preview it.'}</p>
     <p role="status" aria-atomic="true" className="sr-only">{announcement}</p>
     {result.loading ? <Loading /> : result.error ? <>
       <ErrorState error={result.error} retry={result.reload} />
-      <Button variant="secondary" onClick={() => setParams({})}>See all recipes</Button>
-    </> : !rows.length ? <Notice title={term ? 'No matching recipes.' : 'Nothing in this collection yet.'}
-      action={term ? undefined : <Button onClick={() => setParams({})}>See all recipes</Button>}>
+      <Button variant="secondary" onClick={() => setParams({})}>{fil ? 'Tingnan ang lahat ng recipe' : 'See all recipes'}</Button>
+    </> : !rows.length ? <Notice title={term ? (fil ? 'Walang tugmang recipe.' : 'No matching recipes.') : (fil ? 'Wala pang recipe sa koleksiyong ito.' : 'Nothing in this collection yet.')}
+      action={term ? undefined : <Button onClick={() => setParams({})}>{fil ? 'Tingnan ang lahat ng recipe' : 'See all recipes'}</Button>}>
       {term ? 'Try another dish name or cook, or clear your search in this collection.' : 'Explore another collection or share a recipe.'}
     </Notice> : <div className={'browse-editorial' + (!selected ? ' browse-editorial--list' : '')}>
       <section className="browse-index" aria-labelledby="browse-results-heading">
@@ -93,7 +95,7 @@ export default function Browse() {
               ref={recipe.id === selectedId ? selectedButton : null} onClick={e => choose(recipe.id, e.currentTarget)}>
               <span className="font-display text-2xl">{recipe.title}</span>
               <span className="small muted">by {recipe.author.displayName} · {recipe.time} min · {money(recipe.cost)}</span>
-              {recipe.id === selectedId && <span className="small">Preview open</span>}
+              {recipe.id === selectedId && <span className="small">{fil ? 'Bukas ang preview' : 'Preview open'}</span>}
             </button>
           </li>)}</ul>
       </section>
@@ -103,11 +105,11 @@ export default function Browse() {
         <Link to={`/cooks/${selected.author.id}`} className="small">by {selected.author.displayName}</Link>
         <p className="small muted">{selected.time} min · {money(selected.cost)} per recipe · {selected.servings} servings</p>
         <p className="small">{selected.ratingCount ? `${selected.rating.toFixed(1)} (${selected.ratingCount} reviews)` : 'New recipe'}</p>
-        {selected.trusted && <span className="trusted-badge">Trusted recipe</span>}
+        {selected.trusted && <span className="trusted-badge">{fil ? 'Pinagkakatiwalaang recipe' : 'Trusted recipe'}</span>}
         <p>{selected.description}</p>
         {selected.note && <blockquote className="browse-note"><p className="eyebrow">A note from {selected.author.displayName}</p><p>{selected.note}</p></blockquote>}
-        <Button to={`/recipes/${selected.id}`}>Open recipe →</Button>
-        <button type="button" className="text-button small" onClick={backToResults}>Back to results</button>
+        <Button to={`/recipes/${selected.id}`}>{fil ? 'Buksan ang recipe →' : 'Open recipe →'}</Button>
+        <button type="button" className="text-button small" onClick={backToResults}>{fil ? 'Bumalik sa mga resulta' : 'Back to results'}</button>
       </article>}
     </div>}
   </div>;

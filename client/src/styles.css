@@ -103,6 +103,9 @@
   .form-error { @apply flex flex-col gap-2 border-l-2 border-danger bg-danger-soft p-4 text-danger; }
   .form-error ul { @apply list-inside list-disc text-sm; }
   .stack-form { @apply flex flex-col gap-6; }
+  .language-control { @apply flex min-w-[105px] flex-col gap-1; }
+  .language-control > span { @apply text-xs; }
+  .language-control select { @apply min-h-11 px-2 py-1 text-sm; }
   .form-error a { @apply underline underline-offset-4; }
   [aria-invalid='true'] { @apply border-danger; }
   .recovery-form { @apply mx-auto flex w-full max-w-[480px] min-w-0 flex-col gap-6; }
@@ -351,6 +354,8 @@
   .ingredient-editor-row .remove-row { @apply absolute top-6 -right-2 size-11 px-0 text-xl; }
   .step-editor { @apply flex min-w-0 flex-col gap-4; }
   .step-editor legend { @apply font-bold; }
+  .translation-editor { @apply flex w-full min-w-0 flex-col gap-5 border-t border-line pt-8; }
+  .translation-editor fieldset { @apply flex flex-col gap-4; }
   .step-ingredient-editor { @apply flex flex-col gap-3 border-t border-line pt-3; }
   .step-ingredient-choice { @apply flex flex-col gap-2; }
   .step-ingredient-choice > label { @apply flex min-h-11 cursor-pointer items-center gap-3; }
@@ -415,6 +420,12 @@
   .owner-row { @apply grid-cols-[160px_minmax(0,1fr)_auto] gap-6; }
   .owner-row > span { @apply hidden; }
   .ingredient-editor-row { @apply grid-cols-[90px_100px_minmax(0,1fr)]; }
+}
+
+@media (max-width: 1550px) {
+  .site-header--fil .desktop-links, .site-header--fil .desktop-actions { display: none; }
+  .site-header--fil .menu-button { display: inline-flex; }
+  .site-header--fil > .wordmark { flex: 1; }
 }
 
 @media (max-width: 1023px) {

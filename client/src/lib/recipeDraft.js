@@ -16,6 +16,9 @@ export function readRecipeDraft(key, fallback) {
     for (const field of ['time', 'cost', 'servings']) {
       if (typeof saved[field] === 'number' || typeof saved[field] === 'string') result[field] = saved[field];
     }
+    if (['en', 'fil'].includes(saved.originalLanguage)) result.originalLanguage = saved.originalLanguage;
+    if (saved.translation === null) result.translation = null;
+    else if (saved.translation && ['en', 'fil'].includes(saved.translation.language) && Array.isArray(saved.translation.steps) && saved.translation.steps.length <= 30 && saved.translation.steps.every(s => s && typeof s.title === 'string' && typeof s.text === 'string') && ['title','description','note','regionalVariation','servingSuggestion'].every(k => typeof saved.translation[k] === 'string')) result.translation = structuredClone(saved.translation);
     if (Array.isArray(saved.ingredients) && saved.ingredients.length > 0 && saved.ingredients.length <= 50 &&
         saved.ingredients.every(row => row && ['name', 'amount', 'unit'].every(field => typeof row[field] === 'string'))) {
       result.ingredients = saved.ingredients.map(({name, amount, unit}) => ({name, amount, unit}));

@@ -2,9 +2,13 @@ import {useEffect, useRef, useState} from 'react';
 import {usePantry} from '../context/AppContext';
 import {readShoppingList, updateShoppingList, shoppingChanged, groupShoppingItems, shoppingText} from '../lib/shoppingList';
 import {Button, FormError, InputField, Modal, Notice} from '../components/ui';
+import {useLanguage} from '../context/LanguageContext';
+import {ingredientLabel} from '../lib/ingredientLabels';
 
 export default function ShoppingList() {
   const {normalize} = usePantry();
+  const {language} = useLanguage();
+  const t = (en, fil) => language === 'fil' ? fil : en;
   const [list, setList] = useState(readShoppingList);
   const [editing, setEditing] = useState(null);
   const [clearing, setClearing] = useState(false);
@@ -43,13 +47,13 @@ export default function ShoppingList() {
     change(items => {
       if (!items.some(item => item.id === editing.id)) throw new Error('This item was removed in another tab.');
       return items.map(item => item.id === editing.id ? {...item, name: values.name.trim(), quantity: values.quantity.trim()} : item);
-    }, 'Shopping item updated.');
+    }, t('Shopping item updated.', 'Nabago ang bibilhin.'));
   }
   async function copy() {
     setError(null);
     try {
-      await navigator.clipboard.writeText(shoppingText(list.items, normalize));
-      setMessage('Shopping list copied.');
+      await navigator.clipboard.writeText(shoppingText(list.items, normalize, language));
+      setMessage(t('Shopping list copied.', 'Nakopya ang listahan.'));
       setManualCopy(false);
     } catch {
       setMessage('Copy is unavailable. Select the text below and copy it with your browser.');
@@ -59,30 +63,30 @@ export default function ShoppingList() {
   const groups = groupShoppingItems(list.items, normalize);
   return <div className="section shopping-page">
     <header className="page-heading">
-      <p className="eyebrow">For your next shopping trip</p>
-      <h1 ref={heading} tabIndex={-1}>Your shopping list</h1>
-      <p className="muted">Saved in this browser on this device. Everyone using this browser can access this list.</p>
+      <p className="eyebrow">{t("For your next shopping trip", "Para sa susunod mong pamimili")}</p>
+      <h1 ref={heading} tabIndex={-1}>{t("Your shopping list", "Listahan ng pamimili")}</h1>
+      <p className="muted">{t("Saved in this browser on this device. Everyone using this browser can access this list.", "Naka-save ito sa browser at device na ito. Makikita ito ng sinumang gumagamit ng browser na ito.")}</p>
     </header>
     {list.warning && <p role="alert" className="field-error">{list.warning}</p>}
-    <p className="small muted">{list.items.filter(item => !item.bought).length} of {list.items.length} items left to buy</p>
-    <p className="small">Quantities stay separate for each recipe and its serving count.</p>
+    <p className="small muted">{language === 'fil' ? `${list.items.filter(item => !item.bought).length} sa ${list.items.length} ang bibilhin pa` : `${list.items.filter(item => !item.bought).length} of ${list.items.length} items left to buy`}</p>
+    <p className="small">{t("Quantities stay separate for each recipe and its serving count.", "Hiwalay ang dami para sa bawat recipe at bilang ng serving.")}</p>
     <div className="row-actions no-print">
-      <Button to="/find" variant="secondary">Find more recipes</Button>
+      <Button to="/find" variant="secondary">{t("Find more recipes", "Maghanap pa ng recipe")}</Button>
       {list.items.length > 0 && <>
-        <Button onClick={copy}>Copy list</Button>
-        <Button variant="secondary" onClick={() => window.print()}>Print list</Button>
-        <Button variant="ghost" disabled={busy} onClick={() => {setError(null); setClearing(true);}}>Clear list</Button>
+        <Button onClick={copy}>{t("Copy list", "Kopyahin ang listahan")}</Button>
+        <Button variant="secondary" onClick={() => window.print()}>{t("Print list", "I-print ang listahan")}</Button>
+        <Button variant="ghost" disabled={busy} onClick={() => {setError(null); setClearing(true);}}>{t("Clear list", "Burahin ang listahan")}</Button>
       </>}
     </div>
     <p role="status" aria-atomic="true" className="small no-print">{message}</p>
     {!editing && !clearing && <FormError error={error} />}
-    {manualCopy && <section className="stack-form no-print" aria-label="Manual copy">
-      <label htmlFor="shopping-copy">Shopping list text</label>
-      <textarea id="shopping-copy" ref={text} value={shoppingText(list.items, normalize)} readOnly rows={12} />
-      <Button variant="secondary" onClick={() => {text.current?.focus(); text.current?.select();}}>Select list text</Button>
+    {manualCopy && <section className="stack-form no-print" aria-label={t("Manual copy", "Manwal na pagkopya")}>
+      <label htmlFor="shopping-copy">{t("Shopping list text", "Teksto ng listahan")}</label>
+      <textarea id="shopping-copy" ref={text} value={shoppingText(list.items, normalize, language)} readOnly rows={12} />
+      <Button variant="secondary" onClick={() => {text.current?.focus(); text.current?.select();}}>{t("Select list text", "Piliin ang teksto")}</Button>
     </section>}
     {groups.length ? <div className="shopping-groups">{groups.map(group => <section key={group.name} className="shopping-group">
-      <h2>{group.name}</h2>
+      <h2>{ingredientLabel(group.name, language)}</h2>
       <ul>{group.items.map(item => <li key={item.id} className="shopping-item">
         <label className="shopping-check no-print">
           <input type="checkbox" checked={item.bought} disabled={busy} onChange={event => {
@@ -90,33 +94,33 @@ export default function ShoppingList() {
             setList(current => ({...current, items: current.items.map(row => row.id === item.id ? {...row, bought} : row)}));
             change(items => items.map(row => row.id === item.id ? {...row, bought} : row), bought ? 'Item marked as bought.' : 'Item marked as still needed.');
           }} />
-          <span className="sr-only">Bought {item.quantity} {item.name} for {item.recipeTitle}</span>
+          <span className="sr-only">{t("Bought", "Nabili na")} {item.quantity} {ingredientLabel(item.name, language)} {t("for", "para sa")} {item.recipeTitle}</span>
         </label>
         <div className={item.bought ? 'shopping-description is-bought' : 'shopping-description'}>
-          <p><span className="shopping-print-state" aria-hidden="true">{item.bought ? '[x] ' : '[ ] '}</span>{item.quantity} {item.name}</p>
-          <p className="small muted">{item.recipeTitle} · {item.servings} servings</p>
+          <p><span className="shopping-print-state" aria-hidden="true">{item.bought ? '[x] ' : '[ ] '}</span>{item.quantity} {ingredientLabel(item.name, language)}</p>
+          <p className="small muted">{item.recipeTitle} · {item.servings} {t('servings', 'serving')}</p>
         </div>
         <div className="row-actions no-print">
-          <Button variant="ghost" disabled={busy} onClick={() => {setEditing(item); setError(null);}}>Edit<span className="sr-only"> {item.name} for {item.recipeTitle}</span></Button>
-          <Button variant="ghost" disabled={busy} onClick={() => change(items => items.filter(row => row.id !== item.id), 'Shopping item removed.', true)}>Remove<span className="sr-only"> {item.name} for {item.recipeTitle}</span></Button>
+          <Button variant="ghost" disabled={busy} onClick={() => {setEditing(item); setError(null);}}>{t('Edit', 'Baguhin')}<span className="sr-only"> {item.name} for {item.recipeTitle}</span></Button>
+          <Button variant="ghost" disabled={busy} onClick={() => change(items => items.filter(row => row.id !== item.id), t('Shopping item removed.', 'Naalis ang bibilhin.'), true)}>{t('Remove', 'Alisin')}<span className="sr-only"> {item.name} for {item.recipeTitle}</span></Button>
         </div>
       </li>)}</ul>
-    </section>)}</div> : <Notice title="Your shopping list is ready.">Choose missing ingredients from a recipe to start your list.</Notice>}
-    {editing && <Modal title="Edit shopping item" onClose={() => {if (!busy) setEditing(null);}}>
+    </section>)}</div> : <Notice title={t("Your shopping list is ready.", "Handa na ang listahan mo.")}>{t("Choose missing ingredients from a recipe to start your list.", "Piliin ang mga kulang na sangkap sa isang recipe upang simulan ang listahan.")}</Notice>}
+    {editing && <Modal title={t("Edit shopping item", "Baguhin ang bibilhin")} onClose={() => {if (!busy) setEditing(null);}}>
       <form className="stack-form" onSubmit={save}>
         <p>{editing.recipeTitle} · {editing.servings} servings</p>
-        <InputField label="Ingredient" name="name" defaultValue={editing.name} required maxLength={100} disabled={busy} />
-        <InputField label="Quantity" name="quantity" defaultValue={editing.quantity} required maxLength={100} disabled={busy} help="Keep units or descriptions such as ½ cup or to taste." />
+        <InputField label={t("Ingredient", "Sangkap")} name="name" defaultValue={editing.name} required maxLength={100} disabled={busy} />
+        <InputField label={t("Quantity", "Dami")} name="quantity" defaultValue={editing.quantity} required maxLength={100} disabled={busy} help={t("Keep units or descriptions such as ½ cup or to taste.", "Isama ang yunit o paglalarawan tulad ng ½ tasa o ayon sa panlasa.")} />
         <FormError error={error} />
-        <Button type="submit" disabled={busy}>Save item</Button>
-        <Button variant="secondary" disabled={busy} onClick={() => setEditing(null)}>Cancel</Button>
+        <Button type="submit" disabled={busy}>{t("Save item", "I-save")}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => setEditing(null)}>{t("Cancel", "Kanselahin")}</Button>
       </form>
     </Modal>}
-    {clearing && <Modal title="Clear your shopping list?" onClose={() => {if (!busy) setClearing(false);}}>
+    {clearing && <Modal title={t("Clear your shopping list?", "Burahin ang listahan ng pamimili?")} onClose={() => {if (!busy) setClearing(false);}}>
       <p>All {list.items.length} items will be removed from this browser’s list.</p>
       <FormError error={error} />
-      <Button className="danger-button" disabled={busy} onClick={() => change(() => [], 'Shopping list cleared.', true)}>Clear all items</Button>
-      <Button variant="secondary" disabled={busy} onClick={() => setClearing(false)}>Keep list</Button>
+      <Button className="danger-button" disabled={busy} onClick={() => change(() => [], t('Shopping list cleared.', 'Nabura ang listahan.'), true)}>{t("Clear all items", "Burahin lahat")}</Button>
+      <Button variant="secondary" disabled={busy} onClick={() => setClearing(false)}>{t("Keep list", "Panatilihin")}</Button>
     </Modal>}
   </div>;
 }

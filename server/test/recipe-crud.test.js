@@ -51,6 +51,23 @@ test('MySQL recipe CRUD enforces ownership, preserves complete edits and permits
     assert.equal(created.json.data.servingSuggestion, body.servingSuggestion);
     assert.equal((await request('/recipes/' + recipeId, 'PUT', {...body, regionalVariation: 'x'.repeat(501)}, owner.cookie)).status, 400);
     assert.equal(created.json.data.ingredients[1].quantity, '6 cloves, crushed');
+    const translation = {language: 'fil', title: 'Ulam na pansubok', description: 'Isang pansamantalang recipe.', note: '', regionalVariation: '', servingSuggestion: '', steps: [{title: 'Ihanda', text: 'Ihanda ang mga sangkap.'}, {title: 'Lutuin', text: 'Lutuin nang maigi ang manok.'}]};
+    const translated = await request('/recipes/' + recipeId, 'PUT', {...body, originalLanguage: 'en', translation}, owner.cookie);
+    assert.equal(translated.status, 200);
+    assert.equal(translated.json.data.translation.title, translation.title);
+    assert.equal(translated.json.data.translation.needsReview, false);
+    assert.equal((await request('/recipes/' + recipeId, 'PUT', {...body, originalLanguage: 'fil', translation}, owner.cookie)).status, 400);
+    assert.equal((await request('/recipes/' + recipeId, 'PUT', {...body, translation: {...translation, steps: []}}, owner.cookie)).status, 400);
+    const originalEdit = await request('/recipes/' + recipeId, 'PUT', {...body, title: 'Changed original'}, owner.cookie);
+    assert.equal(originalEdit.json.data.translation.needsReview, true);
+    assert.equal((await request('/recipes/' + recipeId, 'PUT', {...body, originalLanguage: 'en', translation}, other.cookie)).status, 403);
+    const clearedTranslation = await request('/recipes/' + recipeId, 'PUT', {...body, translation: null}, owner.cookie);
+    assert.equal(clearedTranslation.status, 200);
+    assert.equal(clearedTranslation.json.data.translation, undefined);
+    const filipinoOriginal = await request('/recipes/' + recipeId, 'PUT', {...body, originalLanguage: 'fil', translation: null}, owner.cookie);
+    assert.equal(filipinoOriginal.json.data.originalLanguage, 'fil');
+    assert.equal(filipinoOriginal.json.data.translation, undefined);
+    assert.equal((await request('/recipes/' + recipeId, 'PUT', body, owner.cookie)).json.data.originalLanguage, 'fil');
     const withLinks = {...body, steps: [
       {...body.steps[0], ingredients: [{index: 1, quantity: '3 cloves'}]},
       {...body.steps[1], ingredients: [{index: 0}, {index: 1, quantity: 'Remaining 3 cloves'}]},

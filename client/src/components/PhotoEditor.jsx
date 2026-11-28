@@ -1,9 +1,13 @@
+import {translateUi} from '../lib/messages';
+import {useLanguage} from '../context/LanguageContext';
+import {translateMessage} from '../lib/formLanguage';
 import {useState} from 'react';
 import {uploadPhoto, send} from '../lib/api';
 import {RecipePhoto} from './RecipePhoto';
 import {Button, FormError, InputField} from './ui';
 
-export function PhotoEditor({image, photo, imageAlt, onChange, disabled, onBusy}) {
+export function PhotoEditor({image, photo, imageAlt, onChange, disabled, onBusy, contentLanguage}) {
+  const {language} = useLanguage(); const fil = language === 'fil';
   const [error, setError] = useState(null);
   const [message, setMessage] = useState('');
   async function discard(id) {
@@ -40,15 +44,15 @@ export function PhotoEditor({image, photo, imageAlt, onChange, disabled, onBusy}
     onBusy(false);
   }
   return <div className="photo-editor">
-    <RecipePhoto key={image} image={image} photo={photo} description={imageAlt} alt="Recipe photo preview" className="editor-cover" sizes="(max-width: 767px) 100vw, 65vw" />
-    <InputField label="Recipe photo (optional)" error={error?.message} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={disabled}
-      help="Use your own JPEG, PNG or WebP, up to 8 MB and 16 megapixels. Minimum 128 pixels per side. Unattached draft uploads can be cleaned up after seven days. You can publish without a photo." />
+    <RecipePhoto lang={imageAlt ? contentLanguage || "" : language} key={image} image={image} photo={photo} description={imageAlt} alt={translateUi("Recipe photo preview", language)} className="editor-cover" sizes="(max-width: 767px) 100vw, 65vw" />
+    <InputField label={translateUi("Recipe photo (optional)", language)} error={error?.message} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={disabled}
+      help={translateUi("Use your own JPEG, PNG or WebP, up to 8 MB and 16 megapixels. Minimum 128 pixels per side. Unattached draft uploads can be cleaned up after seven days. You can publish without a photo.", language)} />
     {image && <>
-      <InputField label="Photo description (optional)" name="imageAlt" value={imageAlt || ''} onChange={e => onChange({imageAlt: e.target.value})} maxLength={300} disabled={disabled}
-        help="Describe visual details that help someone understand your dish." />
-      <Button variant="ghost" onClick={remove} disabled={disabled}>Remove photo</Button>
+      <InputField label={translateUi("Photo description (optional)", language)} name="imageAlt" value={imageAlt || ''} onChange={e => onChange({imageAlt: e.target.value})} maxLength={300} disabled={disabled}
+        help={translateUi("Describe visual details that help someone understand your dish.", language)} />
+      <Button variant="ghost" onClick={remove} disabled={disabled}>{translateUi("Remove photo", language)}</Button>
     </>}
-    <p className="small" role="status">{message}</p>
+    <p className="small" role="status">{translateMessage(message, language)}</p>
     <FormError error={error} />
   </div>;
 }

@@ -1,0 +1,34 @@
+{
+  "scope": "Upgrade phase 10 implementation",
+  "date": "2026-11-29",
+  "build": {
+    "passed": true
+  },
+  "api": {
+    "passed": 21,
+    "failed": 0,
+    "skipped": 0,
+    "command": "npm.cmd run test:api -- --test-concurrency=1"
+  },
+  "browser": {
+    "passed": 76,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "durationMs": 500993.386,
+    "projects": [
+      "desktop",
+      "mobile"
+    ],
+    "command": "npx.cmd playwright test --workers=1"
+  },
+  "database": {
+    "displayAliasesAdded": 19,
+    "existingMappingsPreserved": true
+  },
+  "humanReleaseChecks": {
+    "filipinoWording": "Requires human review",
+    "screenReaderPronunciation": "Requires human review",
+    "wcagConformance": "Not claimed by automated tests"
+  }
+}

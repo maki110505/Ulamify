@@ -1,3 +1,5 @@
+import {translateUi} from '../lib/messages';
+import {ingredientLabel} from '../lib/ingredientLabels';
 import { useEffect, useId, useState } from 'react';
 import {useLanguage} from '../context/LanguageContext';
 import {interfaceWords} from '../lib/interfaceWords';
@@ -16,13 +18,13 @@ export function PantryInput({onAdded, inputRef, placeholder}) {
     event.preventDefault();
     const name = normalize(value);
     if (!name) return;
-    if (name.includes(',')) {onAdded?.(w.oneAtTime); return;}
-    if (pantry.includes(name)) {onAdded?.(name + ' ' + w.already); return;}
-    if (pantry.length >= 50) {onAdded?.(w.limit); return;}
+    if (name.includes(',')) {onAdded?.({kind: "oneAtTime"}); return;}
+    if (pantry.includes(name)) {onAdded?.({kind: "already", name}); return;}
+    if (pantry.length >= 50) {onAdded?.({kind: "limit"}); return;}
     addIngredient(value);
     setValue('');
-    onAdded?.(name + ' ' + w.added);
+    onAdded?.({kind: "added", name});
     inputRef?.current?.focus();
   }
-  return <form className="ingredient-input" onSubmit={submit}><label htmlFor={id}>{w.addIngredient}</label><div className="input-with-button"><input ref={inputRef} aria-describedby={id + "-help"} id={id} value={value} onChange={e => setValue(e.target.value)} placeholder={placeholder || w.searchIngredient} maxLength={100} list={`${id}-suggestions`} autoComplete="off" /><Button type="submit" variant="ghost" className="icon-button" aria-label={language === 'fil' ? 'Idagdag ang sangkap' : 'Add ingredient'} disabled={!value.trim() || pantry.length >= 50}>+</Button></div><datalist id={`${id}-suggestions`}>{suggestions.data?.map(name => <option value={name} key={name} />)}</datalist><p id={id + "-help"} className="small muted">{pantry.length >= 50 ? w.inputLimit : w.inputHelp}</p>{suggestions.error && <p className="small muted" role="status">{w.suggestError} <button type="button" className="text-button" onClick={suggestions.reload}>{w.retry}</button></p>}</form>;
+  return <form className="ingredient-input" onSubmit={submit}><label htmlFor={id}>{w.addIngredient}</label><div className="input-with-button"><input ref={inputRef} aria-describedby={id + "-help"} id={id} value={value} onChange={e => setValue(e.target.value)} placeholder={placeholder || w.searchIngredient} maxLength={100} list={`${id}-suggestions`} autoComplete="off" /><Button type="submit" variant="ghost" className="icon-button" aria-label={translateUi("Add ingredient", language)} disabled={!value.trim() || pantry.length >= 50}>+</Button></div><datalist id={`${id}-suggestions`}>{suggestions.data?.map(name => <option value={name} label={ingredientLabel(name, language)} key={name} />)}</datalist><p id={id + "-help"} className="small muted">{pantry.length >= 50 ? w.inputLimit : w.inputHelp}</p>{suggestions.error && <p className="small muted" role="status">{w.suggestError} <button type="button" className="text-button" onClick={suggestions.reload}>{w.retry}</button></p>}</form>;
 }

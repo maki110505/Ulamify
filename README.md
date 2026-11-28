@@ -34,6 +34,16 @@ npm.cmd run dev:server
 
 Set the MySQL credentials and a unique `SESSION_SECRET` in `server/.env` using `server/.env.example`. Import `server/database/schema.sql` and `seed.sql` as the schema administrator, then run `npm.cmd run db:check -w server`. Client requests use Vite’s `/api` proxy. If changing the API port, set `API_PROXY_TARGET` for Vite to match.
 
+## Filipino and English support
+
+Use **Language / Wika** in the public navigation menu or admin header. The preference survives refreshes. It changes interface text, document language, page titles and display formatting while keeping accounts, pantry/filter state, drafts and cooking timers intact.
+
+The recipe editor supports author-written English/Filipino translations, an explicit original language, translation previews and draft storage. Readers can open the original. A changed original marks its translation for review; missing or outdated translations fall back clearly. Ingredient labels change for display while canonical names, quantities, aliases and matching stay intact.
+
+Existing local databases need the additive migration once: npm.cmd run db:translations -w server. It was already applied to this local database. New checkouts must apply it if the table is missing. Existing databases can add the localized display-name aliases with npm.cmd run db:ingredient-labels -w server; fresh seed imports include them.
+
+See [the phase 10 review](testing/upgrade-10-review.md) for behavior, verification and the manual Filipino wording/screen-reader checklist. Automated checks are not a claim of full WCAG conformance.
+
 ## Structure
 
 ```text

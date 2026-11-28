@@ -423,9 +423,10 @@
 }
 
 @media (max-width: 1550px) {
-  .site-header--fil .desktop-links, .site-header--fil .desktop-actions { display: none; }
-  .site-header--fil .menu-button { display: inline-flex; }
-  .site-header--fil > .wordmark { flex: 1; }
+  /* Keep one breakpoint in both languages so switching never hides the focused selector. */
+  .site-header .desktop-links, .site-header .desktop-actions { display: none; }
+  .site-header .menu-button { display: inline-flex; }
+  .site-header > .wordmark { flex: 1; }
 }
 
 @media (max-width: 1023px) {

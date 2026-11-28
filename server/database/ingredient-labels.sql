@@ -1,0 +1,42 @@
+-- Add display-label aliases without replacing existing mappings. No DDL privileges required.
+INSERT IGNORE INTO ingredient_aliases (alias, ingredient_id)
+SELECT display_names.alias_name, ingredients.id
+FROM (
+SELECT 'dahon ng laurel' AS alias_name, 'bay leaves' AS canonical_name
+UNION ALL SELECT 'sirloin ng baka', 'beef sirloin'
+UNION ALL SELECT 'rice vermicelli', 'bihon'
+UNION ALL SELECT 'repolyo', 'cabbage'
+UNION ALL SELECT 'katas ng kalamansi', 'calamansi juice'
+UNION ALL SELECT 'karot', 'carrot'
+UNION ALL SELECT 'manok', 'chicken'
+UNION ALL SELECT 'gata', 'coconut milk'
+UNION ALL SELECT 'mantika', 'cooking oil'
+UNION ALL SELECT 'itlog', 'egg'
+UNION ALL SELECT 'patis', 'fish sauce'
+UNION ALL SELECT 'bawang', 'garlic'
+UNION ALL SELECT 'luya', 'ginger'
+UNION ALL SELECT 'giniling na baboy', 'ground pork'
+UNION ALL SELECT 'water spinach', 'kangkong'
+UNION ALL SELECT 'moringa leaves', 'malunggay'
+UNION ALL SELECT 'wheat vermicelli', 'misua'
+UNION ALL SELECT 'monggo', 'mung beans'
+UNION ALL SELECT 'sibuyas', 'onion'
+UNION ALL SELECT 'sponge gourd', 'patola'
+UNION ALL SELECT 'paminta', 'pepper'
+UNION ALL SELECT 'patatas', 'potato'
+UNION ALL SELECT 'labanos', 'radish'
+UNION ALL SELECT 'bigas', 'rice'
+UNION ALL SELECT 'asin', 'salt'
+UNION ALL SELECT 'chayote', 'sayote'
+UNION ALL SELECT 'hipon', 'shrimp'
+UNION ALL SELECT 'bagoong alamang', 'shrimp paste'
+UNION ALL SELECT 'yardlong beans', 'sitaw'
+UNION ALL SELECT 'toyo', 'soy sauce'
+UNION ALL SELECT 'kalabasa', 'squash'
+UNION ALL SELECT 'eggplant', 'talong'
+UNION ALL SELECT 'sampalok', 'tamarind'
+UNION ALL SELECT 'kamatis', 'tomato'
+UNION ALL SELECT 'suka', 'vinegar'
+UNION ALL SELECT 'tubig', 'water'
+) AS display_names
+JOIN ingredients ON ingredients.name = display_names.canonical_name;

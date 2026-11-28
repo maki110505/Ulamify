@@ -1,9 +1,11 @@
+import {useText} from '../context/LanguageContext';
 import {useState} from 'react';
 import {imageUrl, imageMetadata} from '../lib/api';
 
 export function RecipePhoto({image, photo, description, alt, className = '', sizes = '100vw', ...props}) {
+  const {t} = useText();
   const [failed, setFailed] = useState(false);
-  if (!image || failed) return <div className={`recipe-photo-placeholder ${className}`}><span>No photo yet</span></div>;
+  if (!image || failed) return <div className={`recipe-photo-placeholder ${className}`}><span>{t('No photo yet')}</span></div>;
   const metadata = imageMetadata(image, photo);
   const srcSet = format => metadata?.widths.map(width => imageUrl(image, width, format) + ' ' + width + 'w').join(', ');
   return <picture className="contents">

@@ -64,10 +64,15 @@ test('MySQL recipe CRUD enforces ownership, preserves complete edits and permits
     const clearedTranslation = await request('/recipes/' + recipeId, 'PUT', {...body, translation: null}, owner.cookie);
     assert.equal(clearedTranslation.status, 200);
     assert.equal(clearedTranslation.json.data.translation, undefined);
+    assert.equal(clearedTranslation.json.data.originalLanguage, 'en');
     const filipinoOriginal = await request('/recipes/' + recipeId, 'PUT', {...body, originalLanguage: 'fil', translation: null}, owner.cookie);
     assert.equal(filipinoOriginal.json.data.originalLanguage, 'fil');
     assert.equal(filipinoOriginal.json.data.translation, undefined);
     assert.equal((await request('/recipes/' + recipeId, 'PUT', body, owner.cookie)).json.data.originalLanguage, 'fil');
+    const englishOriginal = await request('/recipes/' + recipeId, 'PUT', {...body, originalLanguage: 'en', translation: null}, owner.cookie);
+    assert.equal(englishOriginal.json.data.originalLanguage, 'en');
+    assert.equal(englishOriginal.json.data.translation, undefined);
+    assert.equal((await request('/recipes/' + recipeId, 'PUT', body, owner.cookie)).json.data.originalLanguage, 'en');
     const withLinks = {...body, steps: [
       {...body.steps[0], ingredients: [{index: 1, quantity: '3 cloves'}]},
       {...body.steps[1], ingredients: [{index: 0}, {index: 1, quantity: 'Remaining 3 cloves'}]},

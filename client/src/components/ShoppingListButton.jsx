@@ -1,13 +1,14 @@
+import {translateUi} from '../lib/messages';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {usePantry} from '../context/AppContext';
 import {addMissingIngredients} from '../lib/shoppingList';
 import {Button} from './ui';
-import {useLanguage} from '../context/LanguageContext';
+import {useText} from '../context/LanguageContext';
 
 export function ShoppingListButton({recipe, missing, label = 'Add missing to shopping list'}) {
   const {normalize, aliasesReady} = usePantry();
-  const {language} = useLanguage();
+  const {language, t} = useText();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -17,16 +18,16 @@ export function ShoppingListButton({recipe, missing, label = 'Add missing to sho
     setError('');
     try {
       const result = await addMissingIngredients(recipe, missing, normalize);
-      setMessage(language === 'fil' ? 'Nasa listahan mo na ang mga kulang na sangkap.' : 'Missing ingredients are in your shopping list.');
+      setMessage('Missing ingredients are in your shopping list.');
       setError(result.warning);
     } catch {
       setError('The shopping list could not be updated. It supports up to 1,000 items.');
     } finally {setBusy(false);}
   }
   return <div className="shopping-add">
-    <Button variant="secondary" disabled={busy || !aliasesReady || !missing.length} onClick={add}>{busy ? (language === 'fil' ? 'Idinadagdag…' : 'Adding…') : language === 'fil' && label === 'Add missing to shopping list' ? 'Idagdag ang kulang sa listahan' : label}</Button>
-    {message && <p className="small" role="status">{message} <Link to="/shopping-list" className="underline">{language === 'fil' ? 'Buksan ang listahan →' : 'Open shopping list →'}</Link></p>}
-    {error && <p className="small field-error" role="alert">{error}</p>}
+    <Button variant="secondary" disabled={busy || !aliasesReady || !missing.length} onClick={add}>{busy ? (translateUi("Adding…", language)) : language === 'fil' && label === 'Add missing to shopping list' ? 'Idagdag ang kulang sa listahan' : label}</Button>
+    {message && <p className="small" role="status">{t(message)} <Link to="/shopping-list" className="underline">{translateUi("Open shopping list →", language)}</Link></p>}
+    {error && <p className="small field-error" role="alert">{t(error)}</p>}
   </div>;
 }
 

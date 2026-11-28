@@ -16,6 +16,7 @@
     "db:collections": "node scripts/check-db.js --saved-collections",
     "db:recovery": "node scripts/check-db.js --recovery",
     "db:translations": "node scripts/check-db.js --translations",
+    "db:ingredient-labels": "node scripts/sync-ingredient-labels.js",
     "mail:setup": "node scripts/setup-mail.js",
     "mail:dev": "node scripts/mail-dev.js",
     "media:prune": "node scripts/prune-media.js",

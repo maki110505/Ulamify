@@ -1,3 +1,4 @@
+import {translateUi} from '../lib/messages';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AppContext';
@@ -8,7 +9,6 @@ import { Button, Form, FormError, FieldError, fieldError, InputField, Modal } fr
 export function ReportButton({type, id, title}) {
   const {user, ready} = useAuth();
   const {language} = useLanguage();
-  const t = (en, fil) => language === 'fil' ? fil : en;
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -35,22 +35,22 @@ export function ReportButton({type, id, title}) {
   }
   const close = () => {if (!busy) setOpen(false);};
   return <>
-    {sent ? <p className="small muted" role="status">{t('Your report has been sent to the moderators.', 'Naipadala na ang ulat mo sa mga moderator.')}</p>
-      : <Button variant="ghost" className="text-button" disabled={!ready} onClick={show}>{type === 'recipe' ? t('Report this recipe', 'Iulat ang recipe na ito') : t('Report review', 'Iulat ang review')}</Button>}
-    {open && <Modal title={type === 'recipe' ? t('Report this recipe', 'Iulat ang recipe na ito') : t('Report review', 'Iulat ang review')} onClose={close}>
+    {sent ? <p className="small muted" role="status">{translateUi("Your report has been sent to the moderators.", language)}</p>
+      : <Button variant="ghost" className="text-button" disabled={!ready} onClick={show}>{type === 'recipe' ? translateUi("Report this recipe", language) : translateUi("Report review", language)}</Button>}
+    {open && <Modal title={type === 'recipe' ? translateUi("Report this recipe", language) : translateUi("Report review", language)} onClose={close}>
       <Form error={error} onError={setError} className="stack-form" onSubmit={submit}>
-        <p className="muted">{title}</p>
-        <div className="field"><label htmlFor={'reason-' + id}>{t('Reason', 'Dahilan')}</label>
+        <p className="muted" lang="">{title}</p>
+        <div className="field"><label htmlFor={'reason-' + id}>{translateUi("Reason", language)}</label>
           <select name="reason" id={'reason-' + id} required disabled={busy} aria-invalid={!!fieldError(error, 'reason')} aria-describedby={fieldError(error, 'reason') ? 'reason-error-' + id : undefined}>
-            <option value="">{t('Choose a reason', 'Pumili ng dahilan')}</option>
-            {[['Spam', 'Spam'], ['Image ownership', 'Pagmamay-ari ng larawan'], ['Harassment', 'Pananakit o panliligalig'], ['Other', 'Iba pa']].map(([reason, translated]) => <option key={reason} value={reason}>{t(reason, translated)}</option>)}
+            <option value="">{translateUi("Choose a reason", language)}</option>
+            {['Spam', 'Image ownership', 'Harassment', 'Other'].map(reason => <option key={reason} value={reason}>{translateUi(reason, language)}</option>)}
           </select><FieldError name="reason" id={'reason-error-' + id} />
         </div>
-        <InputField label={t("Tell us more (optional)", "Magbigay ng detalye (opsyonal)")} name="details" multiline maxLength={2000} disabled={busy} />
-        <p className="small muted">{t('Your identity is not shown publicly.', 'Hindi ipinapakita sa publiko ang iyong pagkakakilanlan.')}</p>
+        <InputField label={translateUi("Tell us more (optional)", language)} name="details" multiline maxLength={2000} disabled={busy} />
+        <p className="small muted">{translateUi("Your identity is not shown publicly.", language)}</p>
         <FormError error={error} />
-        <Button type="submit" disabled={busy}>{busy ? t('Sending…', 'Ipinapadala…') : t('Submit report', 'Ipadala ang ulat')}</Button>
-        <Button variant="ghost" onClick={close} disabled={busy}>{t('Cancel', 'Kanselahin')}</Button>
+        <Button type="submit" disabled={busy}>{busy ? translateUi("Sending…", language) : translateUi("Submit report", language)}</Button>
+        <Button variant="ghost" onClick={close} disabled={busy}>{translateUi("Cancel", language)}</Button>
       </Form>
     </Modal>}
   </>;

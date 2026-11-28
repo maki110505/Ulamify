@@ -16,7 +16,7 @@ test('language selection persists and cooking falls back when translations becom
   const mobile = await menu.isVisible();
   if (mobile) await menu.click();
   await (mobile ? page.getByRole('dialog').getByLabel('Language / Wika') : page.getByRole('banner').getByLabel('Language / Wika')).selectOption('fil');
-  if (mobile) await page.getByRole('button', {name: 'Close dialog'}).click();
+  if (mobile) await page.getByRole('button', {name: 'Isara ang dialog'}).click();
   await expect(page.getByRole('heading', {name: 'Ulam na manok'})).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Lutuin'})).toBeVisible();
   await expect(page.getByRole('heading', {name: 'Timer sa pagluluto'})).toBeVisible();
@@ -50,7 +50,7 @@ test('switching language keeps the pantry and active finder filters', async ({pa
   const menu = page.getByRole('button', {name: 'Menu', exact: true}); const mobile = await menu.isVisible();
   if (mobile) await menu.click();
   await (mobile ? page.getByRole('dialog').getByLabel('Language / Wika') : page.getByRole('banner').getByLabel('Language / Wika')).selectOption('fil');
-  if (mobile) await page.getByRole('button', {name: 'Close dialog'}).click();
+  if (mobile) await page.getByRole('button', {name: 'Isara ang dialog'}).click();
   await expect(page.getByRole('button', {name: 'Alisin ang bawang', exact: true})).toContainText('bawang');
   await expect(page).toHaveURL(/maxCost=150/); await expect(page).toHaveURL(/sort=cost/);
   await page.reload();
@@ -120,4 +120,42 @@ test('an author can publish a translation and a later original edit marks it for
     await expect(page).toHaveURL(new RegExp(`/recipes/${id}$`));
     expect((await (await page.request.get('/api/recipes/' + id)).json()).data.translation.needsReview).toBe(true);
   } finally {await pool.execute('DELETE FROM recipes WHERE author_id=?', [user.id]); await pool.execute('DELETE FROM users WHERE id=?', [user.id]); await pool.end();}
+});
+
+
+test('switching language updates existing form errors without losing input or focus', async ({page}) => {
+  test.setTimeout(90000); await waitForApiQuota(page);
+  await page.addInitScript(() => localStorage.setItem('ulamify.language', 'fil'));
+  await page.goto('/register');
+  await page.getByLabel('Pangalan', {exact: true}).fill('Test cook');
+  await page.getByRole('button', {name: 'Gumawa ng account →'}).click();
+  await expect(page.getByRole('alert')).toContainText('Punan ang field na ito.');
+  await page.getByRole('button', {name: 'Menu', exact: true}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Language / Wika').focus();
+  await dialog.getByLabel('Language / Wika').selectOption('en');
+  await expect(dialog.getByLabel('Language / Wika')).toBeFocused();
+  await dialog.getByRole('button', {name: 'Close dialog'}).click();
+  await expect(page.getByRole('alert')).toContainText('Please check the following fields.');
+  await expect(page.getByRole('alert')).not.toContainText('Punan ang field na ito.');
+  await expect(page.getByLabel('Display name')).toHaveValue('Test cook');
+});
+
+test('Filipino API validation and connection errors stay actionable', async ({page}) => {
+  test.setTimeout(90000); await waitForApiQuota(page);
+  await page.addInitScript(() => localStorage.setItem('ulamify.language', 'fil'));
+  await page.route('**/api/auth/register', route => route.fulfill({status: 400, json: {success: false, error: {message: 'Please check the highlighted fields.', fields: [{path: 'displayName', message: 'Too small: expected string to have >=2 characters', validation: {code: 'too_small', origin: 'string', minimum: 2}}]}}}));
+  await page.goto('/register');
+  await page.getByLabel('Pangalan', {exact: true}).fill('Valid cook');
+  await page.getByLabel('Username', {exact: true}).fill('valid_cook');
+  await page.getByLabel('Email address', {exact: true}).fill('test@example.test');
+  await page.getByLabel('Password', {exact: true}).fill('temporary test password');
+  await page.getByLabel('Kumpirmahin ang password').fill('temporary test password');
+  await page.getByRole('button', {name: 'Gumawa ng account →'}).click();
+  await expect(page.getByRole('alert')).toContainText('Gumamit ng hindi bababa sa 2 character.');
+  await expect(page.getByLabel('Pangalan', {exact: true})).toHaveAttribute('aria-invalid', 'true');
+  await page.route('**/api/recipes/unavailable', route => route.fulfill({status: 503, json: {success: false, error: {message: 'Something went wrong. Please try again.'}}}));
+  await page.goto('/recipes/unavailable');
+  await expect(page.getByRole('alert')).toContainText('May nangyaring mali. Pakisubukan muli.');
+  await expect(page.getByRole('button', {name: 'Subukan muli'})).toBeVisible();
 });

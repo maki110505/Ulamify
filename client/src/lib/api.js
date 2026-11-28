@@ -1,4 +1,5 @@
 import bundledPhotos from './bundledPhotos.json';
+import {localeFor} from './locale';
 const base = import.meta.env.VITE_API_URL || '';
 export async function api(path, options = {}) {
   let response;
@@ -18,7 +19,7 @@ export async function api(path, options = {}) {
   return result.data;
 }
 export const send = (path, method, body) => api(path, {method, ...(body !== undefined ? {body: JSON.stringify(body)} : {})});
-export const money = amount => new Intl.NumberFormat('en-PH', {style: 'currency', currency: 'PHP', maximumFractionDigits: 0}).format(amount);
+export const money = (amount, language = 'en') => new Intl.NumberFormat(localeFor(language), {style: 'currency', currency: 'PHP', maximumFractionDigits: 0}).format(amount);
 export const imageUrl = (image, width, format = 'jpeg') => {
   if (!image) return '/favicon.svg';
   if (image.startsWith('upload_')) return base + '/api/media/' + image + '/' + (width || 1600) + '.' + format;

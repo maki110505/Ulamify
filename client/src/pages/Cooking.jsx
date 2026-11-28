@@ -1,9 +1,11 @@
+import {translateUi} from '../lib/messages';
+import {RecipeLanguageNote} from '../components/RecipeLanguageNote';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useResource } from '../hooks/useResource';
 import { Button, ErrorState, Loading, Notice } from '../components/ui';
 import { CookingTimer } from '../components/CookingTimer';
-import {useLanguage} from '../context/LanguageContext';
+import {useLanguage, useText} from '../context/LanguageContext';
 import {cookingWords} from '../lib/cookingLanguage';
 import {translatedRecipe} from '../lib/recipeTranslation';
 import {ingredientLabel} from '../lib/ingredientLabels';
@@ -13,13 +15,13 @@ function initialTextSize() {
 }
 function IngredientList({items}) {
   const {language} = useLanguage();
-  return <ul className="cooking-ingredients">{items.map((item, index) => <li key={index}><span>{ingredientLabel(item.name, language)}</span><strong>{item.quantity}</strong></li>)}</ul>;
+  return <ul className="cooking-ingredients">{items.map((item, index) => <li key={index}><span>{ingredientLabel(item.name, language)}</span><strong lang="">{item.quantity}</strong></li>)}</ul>;
 }
 function CookingCompanion({recipe: original}) {
   const {language} = useLanguage(); const w = cookingWords[language];
   const [showOriginal, setShowOriginal] = useState(false);
   const translationView = translatedRecipe(original, language);
-  const view = showOriginal ? {recipe: original, translated: false} : translationView; const recipe = view.recipe; const contentLanguage = view.translated ? language : original.originalLanguage || undefined;
+  const view = showOriginal ? {recipe: original, translated: false} : translationView; const recipe = view.recipe; const contentLanguage = view.translated ? language : original.originalLanguage || "";
   const [index, setIndex] = useState(0);
   const [size, setSize] = useState(initialTextSize);
   const heading = useRef(null);
@@ -31,8 +33,8 @@ function CookingCompanion({recipe: original}) {
   function navigateStep(next) {moveFocus.current = true; setIndex(next);}
   return <section className={`cooking-mode cooking-size-${size}`} lang={language}>
     <Link to={`/recipes/${recipe.id}`}>{w.back}</Link>
-    <header className="cooking-heading">{language !== (original.originalLanguage || "en") && <p className="small muted">{showOriginal ? (language === "fil" ? "Ipinapakita ang orihinal na recipe." : "Showing the original recipe.") : view.translated ? (language === "fil" ? "Salin ng may-akda · Orihinal: Ingles" : "Author’s translation · Original: Filipino") : (language === "fil" ? "Ipinapakita ang orihinal; walang napapanahong salin." : "Showing the original; no current translation is available.")}</p>}<p className="eyebrow">{w.heading}</p><h1 lang={contentLanguage}>{recipe.title}</h1><p className="muted">{recipe.servings} {w.servings} · {recipe.time} {w.minutes}</p></header>
-    {translationView.translated && <Button variant="secondary" onClick={() => setShowOriginal(value => !value)}>{showOriginal ? (language === "fil" ? "Tingnan ang salin" : "Show translation") : (language === "fil" ? "Tingnan ang orihinal" : "Show original")}</Button>}
+    <header className="cooking-heading"><RecipeLanguageNote original={original} translated={view.translated} showOriginal={showOriginal} /><p className="eyebrow">{w.heading}</p><h1 lang={contentLanguage}>{recipe.title}</h1><p className="muted">{recipe.servings} {w.servings} · {recipe.time} {w.minutes}</p></header>
+    {translationView.translated && <Button variant="secondary" onClick={() => setShowOriginal(value => !value)}>{showOriginal ? (translateUi("Show translation", language)) : (translateUi("Show original", language))}</Button>}
     <div className="cooking-toolbar" role="group" aria-label={w.textGroup}><span>{w.text}</span><Button variant="secondary" onClick={() => setSize(value => value - 1)} disabled={size === 0}>{w.smaller}</Button><Button variant="secondary" onClick={() => setSize(value => value + 1)} disabled={size === 2}>{w.larger}</Button></div>
     <p id="cooking-step-count" className="eyebrow">{w.step} {index + 1} {w.of} {recipe.steps.length}</p>
     <progress value={index + 1} max={recipe.steps.length} aria-label={w.progress} />
@@ -48,9 +50,10 @@ function CookingCompanion({recipe: original}) {
   </section>;
 }
 export default function Cooking() {
+  const {t} = useText();
   const {id} = useParams(); const result = useResource(`/recipes/${encodeURIComponent(id)}`);
   if (result.loading) return <div className="section"><Loading /></div>;
   if (result.error) return <div className="section"><ErrorState error={result.error} retry={result.reload} /></div>;
-  if (!result.data.steps?.length) return <div className="section"><Notice title="No cooking steps yet." action={<Button to={`/recipes/${id}`}>Back to recipe</Button>}>The author hasn’t added instructions yet.</Notice></div>;
+  if (!result.data.steps?.length) return <div className="section"><Notice title={t("No cooking steps yet.")} action={<Button to={`/recipes/${id}`}>{t('Back to recipe')}</Button>}>{t('The author hasn’t added instructions yet.')}</Notice></div>;
   return <CookingCompanion key={id} recipe={result.data} />;
 }

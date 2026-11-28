@@ -129,9 +129,13 @@ export function createMysqlStore(pool) {
             [recipeId, index + 1, ingredientIds[item.index], item.quantity || null]);
         }
       }
-      if (input.translation === null && input.originalLanguage === 'fil') {
-        await connection.execute("INSERT INTO recipe_translations(recipe_id,original_language,translated_language,content,source_hash) VALUES(?,'fil','en',?,'') ON DUPLICATE KEY UPDATE original_language='fil',translated_language='en',content=VALUES(content),source_hash=''", [recipeId, '{}']);
-      } else if (input.translation === null) await connection.execute('DELETE FROM recipe_translations WHERE recipe_id=?', [recipeId]);
+      if (input.translation === null) {
+        const [[existingTranslation]] = await connection.execute('SELECT original_language FROM recipe_translations WHERE recipe_id=?', [recipeId]);
+        const originalLanguage = input.originalLanguage || existingTranslation?.original_language;
+        // An empty translation record retains the declared source language in either language.
+        if (originalLanguage) await connection.execute("INSERT INTO recipe_translations(recipe_id,original_language,translated_language,content,source_hash) VALUES(?,?,?,?,'') ON DUPLICATE KEY UPDATE original_language=VALUES(original_language),translated_language=VALUES(translated_language),content=VALUES(content),source_hash=''", [recipeId, originalLanguage, originalLanguage === 'en' ? 'fil' : 'en', '{}']);
+        else await connection.execute('DELETE FROM recipe_translations WHERE recipe_id=?', [recipeId]);
+      }
       else if (input.translation) {
         const [current] = await recipes([recipeId], connection);
         const {language, ...content} = input.translation;

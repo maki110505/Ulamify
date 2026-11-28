@@ -26,6 +26,13 @@ test('database pantry search resolves aliases, filters results and records retri
     await pool.execute("INSERT INTO ingredient_aliases(alias,ingredient_id) SELECT ?,id FROM ingredients WHERE name='garlic'", [alias]);
     assert.ok((await request('/ingredients?q=' + alias)).json.data.includes('garlic'));
     assert.equal((await request('/ingredients/aliases')).json.data[alias], 'garlic');
+    const aliases = (await request('/ingredients/aliases')).json.data;
+    for (const [label, canonical] of [['water spinach', 'kangkong'], ['patatas', 'potato'], ['yardlong beans', 'sitaw']]) {
+      assert.equal(aliases[label], canonical);
+      const localized = (await request('/recipes?ingredients=' + encodeURIComponent(label))).json.data;
+      const original = (await request('/recipes?ingredients=' + encodeURIComponent(canonical))).json.data;
+      assert.deepEqual(localized.map(row => [row.id, row.match]), original.map(row => [row.id, row.match]));
+    }
     assert.ok((await request('/categories')).json.data.includes('Chicken'));
     const result = await request('/recipes?ingredients=manok,bawang,garlic%20cloves,' + alias);
     const adobo = result.json.data.find(r => r.id === 'chicken-adobo');

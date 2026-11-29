@@ -1,0 +1,107 @@
+{
+  "scope": "Upgrade phase 11 implementation and documented automated review",
+  "date": "2026-11-29",
+  "build": {
+    "passed": true,
+    "mainAsset": "index-CVFXOHhs.js",
+    "mainBytes": 395576,
+    "deferredRoutes": [
+      "Admin-BJpae6P8.js",
+      "Cooking-DV9pasUK.js",
+      "Credits-DzOdna4t.js",
+      "Editor-DlZTUu9W.js",
+      "Recovery-CwMeWuSb.js",
+      "ShoppingList-X7mxUnoe.js"
+    ]
+  },
+  "api": {
+    "passed": 22,
+    "failed": 0,
+    "skipped": 0,
+    "command": "npm.cmd run test:api -- --test-concurrency=1"
+  },
+  "browser": {
+    "channel": "msedge",
+    "version": "158.0.4370.45",
+    "full": {
+      "command": "npx.cmd playwright test --workers=1",
+      "date": "2026-11-29",
+      "scope": "Full regression before the shopping error-message refinement",
+      "stats": {
+        "startTime": "2026-11-29T11:10:48.861Z",
+        "duration": 501268.8,
+        "expected": 84,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "projects": [
+        "desktop",
+        "mobile"
+      ]
+    },
+    "shoppingFollowup": {
+      "command": "npx.cmd playwright test performance-accessibility shopping pantry-ux --workers=1",
+      "date": "2026-11-29",
+      "scope": "Final build after shopping error-message refinement",
+      "stats": {
+        "startTime": "2026-11-29T11:19:29.285Z",
+        "duration": 27568.113,
+        "expected": 20,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "projects": [
+        "desktop",
+        "mobile"
+      ]
+    },
+    "finalLayoutFollowup": {
+      "command": "npx.cmd playwright test performance-accessibility security-usability phase10-journeys pantry-ux --workers=1",
+      "date": "2026-11-29",
+      "scope": "Final build after header wrapping and relative line-height fixes",
+      "stats": {
+        "startTime": "2026-11-29T11:27:45.169Z",
+        "duration": 33442.793,
+        "expected": 24,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "projects": [
+        "desktop",
+        "mobile"
+      ]
+    }
+  },
+  "accessibility": {
+    "engine": "axe-core 4.14.1",
+    "fullScans": 76,
+    "finalHeaderScans": 24,
+    "ruleViolations": 0,
+    "modeFailures": 0,
+    "routeAndWidthChecks": 33,
+    "criteria": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa",
+      "wcag22aa"
+    ],
+    "limitations": [
+      "Automated axe checks are partial, not a WCAG conformance evaluation.",
+      "No human screen reader, native browser zoom, physical device, or participant usability session performed. Synthetic font scaling and forced-colors emulation do not replace these."
+    ]
+  },
+  "humanReleaseChecks": [
+    "NVDA/VoiceOver speech, reading order and announcements",
+    "Native browser zoom, all targets and unobscured focus",
+    "Hero photo/gradient contrast and meaning of image alternatives",
+    "Physical mobile devices, Safari/Firefox and orientation",
+    "Real password-manager, clipboard and print dialogs",
+    "Fluent Filipino proofreading and consenting participant tasks"
+  ],
+  "productionFieldVitals": "Not measured; deployment and real traffic required",
+  "gitActions": "No commit, push, merge or deployment during this continuation"
+}

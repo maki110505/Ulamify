@@ -6,6 +6,7 @@ import {addMissingIngredients} from '../lib/shoppingList';
 import {api} from '../lib/api';
 import {Button} from './ui';
 import {useText} from '../context/LanguageContext';
+import {translateMessage, messageLanguage} from '../lib/formLanguage';
 
 export function ShoppingListButton({recipe, missing, label = 'Add missing to shopping list'}) {
   const {normalize, aliasesReady} = usePantry();
@@ -17,8 +18,13 @@ export function ShoppingListButton({recipe, missing, label = 'Add missing to sho
     if (busy) return;
     setBusy(true);
     setError('');
+    setMessage('');
     try {
-      const full = recipe.summary ? await api('/recipes/' + encodeURIComponent(recipe.id)) : recipe;
+      let full = recipe;
+      if (recipe.summary) {
+        try {full = await api('/recipes/' + encodeURIComponent(recipe.id));}
+        catch (error) {setError(error.message); return;}
+      }
       const result = await addMissingIngredients(full, missing, normalize);
       setMessage('Missing ingredients are in your shopping list.');
       setError(result.warning);
@@ -29,7 +35,7 @@ export function ShoppingListButton({recipe, missing, label = 'Add missing to sho
   return <div className="shopping-add">
     <Button variant="secondary" disabled={busy || !aliasesReady || !missing.length} onClick={add}>{busy ? (translateUi("Adding…", language)) : language === 'fil' && label === 'Add missing to shopping list' ? 'Idagdag ang kulang sa listahan' : label}</Button>
     {message && <p className="small" role="status">{t(message)} <Link to="/shopping-list" className="underline">{translateUi("Open shopping list →", language)}</Link></p>}
-    {error && <p className="small field-error" role="alert">{t(error)}</p>}
+    {error && <p className="small field-error" role="alert" lang={messageLanguage(error, language)}>{translateMessage(error, language)}</p>}
   </div>;
 }
 

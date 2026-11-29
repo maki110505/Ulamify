@@ -44,6 +44,16 @@ Existing local databases need the additive migration once: npm.cmd run db:transl
 
 See [the phase 10 review](testing/upgrade-10-review.md) for behavior, verification and the manual Filipino wording/screen-reader checklist. Automated checks are not a claim of full WCAG conformance.
 
+## Paginated recipe discovery and loading
+
+Browse, Find, Home, Saved, My Recipes and profiles now use `GET /api/recipe-summaries`. It returns `{items, page, pageSize, total, totalPages}` inside the usual API envelope. Filters, matching, search and sorting run on the complete eligible database collection before pagination. Pages default to 12 recipes, with a maximum of 48. Full recipes load when opening a detail/preview or requesting ingredient quantities. Private scopes and saved collections require the member session. Favorite button state uses the authenticated `/api/favorite-ids` endpoint.
+
+Editor and admin code, along with several secondary routes, load separately from the initial visitor bundle. Express injects a responsive hero preload into the built home HTML and caches hashed assets. Home considers the latest eight recipes, including its low-cost feature selection. A separately hosted static frontend needs equivalent preload integration at deployment.
+
+For existing imported translation records, run `npm.cmd run db:summary-cache -w server` once before using summary translation search. It marks already-outdated translations for review without changing recipe text. This has already been run on the local database. Run it again after direct SQL edits or legacy imports; normal recipe edits invalidate stale translations transactionally.
+
+See [the Phase 11 review](testing/upgrade-11-review.md) for measured results, verification commands and the remaining human accessibility checks. Automated checks do not establish full WCAG conformance.
+
 ## Structure
 
 ```text

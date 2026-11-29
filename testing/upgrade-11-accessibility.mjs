@@ -13,7 +13,9 @@ import {createApp} from '../server/src/app.js';
 dotenv.config({path: new URL('../server/.env', import.meta.url), quiet: true});
 const pool = createPool(); const store = createMysqlStore(pool);
 const adminOnly = process.argv.includes('--admin-only');
+const headersOnly = process.argv.includes('--headers-only');
 const report = {browser: '', axe: '', conditions: 'Local production build; Edge; reduced motion; 1440x900 and 320x900; English and Filipino. CSS injection bypasses CSP only in the audit context.',
+  generatedAt: new Date().toISOString(),
   criteria: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'], scans: [], modes: [], errors: [],
   limitations: ['Automated axe checks are partial, not a WCAG conformance evaluation.', 'No human screen reader, native browser zoom, physical device, or participant usability session performed. Synthetic font scaling and forced-colors emulation do not replace these.']};
 let browser, server, user, recipeId;
@@ -53,9 +55,9 @@ try {
     }
     const paths = ['/', '/browse', '/find', '/community', '/recipes/' + recipeId, '/recipes/' + recipeId + '/cook',
       '/login', '/register', '/forgot-password', '/reset-password', '/admin/login', '/shopping-list', '/saved', '/my-recipes', '/share', '/cooks/' + user.id, '/admin'];
-    for (const path of adminOnly ? ['/admin'] : paths) {
+    for (const path of adminOnly ? ['/admin'] : headersOnly ? ['/browse', '/find', '/shopping-list', '/share', '/admin'] : paths) {
       await quota();
-      if (path === '/saved' || adminOnly) for (const endpoint of ['/auth/login', '/admin/login']) {
+      if (path === '/saved' || adminOnly || (headersOnly && path === '/share')) for (const endpoint of ['/auth/login', '/admin/login']) {
         const response = await context.request.post(base + '/api' + endpoint, {headers: {Origin: base}, data: {email: user.email, password}});
         if (!response.ok()) throw Error('Accessibility fixture sign-in failed');
       }
@@ -66,6 +68,11 @@ try {
       if (['/browse', '/find', '/share', '/admin', '/shopping-list'].includes(path)) {
         // Synthetic 200% default text size, then forced-colors; keep each mode independent.
         const style = await page.addStyleTag({content: 'html {font-size: 200% !important}'});
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const rootTextSize = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+        const crampedText = await page.evaluate(() => [...document.querySelectorAll('main .small,main .field > label,main .button')].filter(el => {
+          const s = getComputedStyle(el); return el.getClientRects().length && parseFloat(s.lineHeight) < parseFloat(s.fontSize) * 1.1;
+        }).map(el => ({tag: el.tagName, class: el.className})));
         const textOverflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
         const overflowElements = textOverflow ? await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => {
           const rect = el.getBoundingClientRect(); return rect.width && (rect.right > innerWidth + 1 || rect.left < -1);
@@ -82,7 +89,7 @@ try {
           await control.focus();
           focusVisible = await control.evaluate(el => {const s = getComputedStyle(el); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;});
         }
-        report.modes.push({width, language, route: label, syntheticText200Overflow: textOverflow, overflowElements, forcedColorsFocusedOutline: focusVisible});
+        report.modes.push({width, language, route: label, rootTextSize, crampedText, syntheticText200Overflow: textOverflow, overflowElements, forcedColorsFocusedOutline: focusVisible});
         await page.emulateMedia({forcedColors: 'none'});
       }
       if (path === '/share') {
@@ -99,10 +106,11 @@ try {
     await context.close();
   }
   await mkdir(new URL('./results/', import.meta.url), {recursive: true});
-  await writeFile(new URL('./results/upgrade-11-accessibility' + (adminOnly ? '-followup' : '') + '.json', import.meta.url), JSON.stringify(report, null, 2));
+  await writeFile(new URL('./results/upgrade-11-accessibility' + (adminOnly ? '-followup' : headersOnly ? '-headers' : '') + '.json', import.meta.url), JSON.stringify(report, null, 2));
   const violations = report.scans.reduce((n, scan) => n + scan.violations.length, 0);
-  console.log(JSON.stringify({scans: report.scans.length, violations, modeFailures: report.modes.filter(mode => mode.syntheticText200Overflow || mode.forcedColorsFocusedOutline === false), errors: report.errors}));
-  if (violations || report.errors.length || report.modes.some(mode => mode.syntheticText200Overflow || mode.forcedColorsFocusedOutline === false)) process.exitCode = 1;
+  const modeFailures = report.modes.filter(mode => mode.syntheticText200Overflow || mode.forcedColorsFocusedOutline === false || mode.crampedText.length);
+  console.log(JSON.stringify({scans: report.scans.length, violations, modeFailures, errors: report.errors}));
+  if (violations || report.errors.length || modeFailures.length) process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
   if (server) {server.closeAllConnections(); await new Promise(resolve => server.close(resolve));}

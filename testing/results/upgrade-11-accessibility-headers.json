@@ -1,0 +1,426 @@
+{
+  "browser": "158.0.4370.45",
+  "axe": "4.14.1",
+  "conditions": "Local production build; Edge; reduced motion; 1440x900 and 320x900; English and Filipino. CSS injection bypasses CSP only in the audit context.",
+  "generatedAt": "2026-11-29T11:25:40.768Z",
+  "criteria": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "scans": [
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/browse",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/find",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/shopping-list",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/share",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/share:upload-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/admin",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/browse",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/find",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/shopping-list",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/share",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/share:upload-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/admin",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/browse",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/find",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/shopping-list",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/share",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/share:upload-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/admin",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/browse",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/find",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/shopping-list",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/share",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/share:upload-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/admin",
+      "violations": [],
+      "incomplete": []
+    }
+  ],
+  "modes": [
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/browse",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/find",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/shopping-list",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/share",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/admin",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/browse",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/find",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/shopping-list",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/share",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/admin",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/browse",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/find",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/shopping-list",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/share",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/admin",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/browse",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/find",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/shopping-list",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/share",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/admin",
+      "rootTextSize": "32px",
+      "crampedText": [],
+      "syntheticText200Overflow": false,
+      "overflowElements": [],
+      "forcedColorsFocusedOutline": true
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Automated axe checks are partial, not a WCAG conformance evaluation.",
+    "No human screen reader, native browser zoom, physical device, or participant usability session performed. Synthetic font scaling and forced-colors emulation do not replace these."
+  ]
+}

@@ -2,6 +2,7 @@
   "browser": "158.0.4370.45",
   "axe": "4.14.1",
   "conditions": "Local production build; Edge; reduced motion; 1440x900 and 320x900; English and Filipino. CSS injection bypasses CSP only in the audit context.",
+  "generatedAt": "2026-11-29T11:20:01.500Z",
   "criteria": [
     "wcag2a",
     "wcag2aa",
@@ -23,6 +24,7 @@
       "width": 320,
       "language": "en",
       "route": "/admin",
+      "rootTextSize": "32px",
       "syntheticText200Overflow": false,
       "overflowElements": [],
       "forcedColorsFocusedOutline": true

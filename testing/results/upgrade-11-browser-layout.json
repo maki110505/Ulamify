@@ -1,0 +1,17 @@
+{
+  "command": "npx.cmd playwright test performance-accessibility security-usability phase10-journeys pantry-ux --workers=1",
+  "date": "2026-11-29",
+  "scope": "Final build after header wrapping and relative line-height fixes",
+  "stats": {
+    "startTime": "2026-11-29T11:27:45.169Z",
+    "duration": 33442.793,
+    "expected": 24,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "projects": [
+    "desktop",
+    "mobile"
+  ]
+}

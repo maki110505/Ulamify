@@ -93,6 +93,25 @@ test('saved recipe pagination counts the whole shelf and supports the last page'
   await expect(region.getByRole('button', {name: 'Next', exact: true})).toBeDisabled();
 });
 
+test('a failed detail fetch keeps the shopping list unchanged and can be retried', async ({page}) => {
+  await fixture(page);
+  let unavailable = true;
+  await page.route('**/api/recipes/page-dish-0', route => unavailable
+    ? route.fulfill({status: 503, json: {success: false, error: {message: 'We couldn’t reach the kitchen. Check your connection and try again.'}}})
+    : route.fulfill({json: {success: true, data: dishes[0]}}));
+  await page.addInitScript(() => localStorage.setItem('ulamify.pantry', JSON.stringify(['chicken'])));
+  await page.goto('/find');
+  const row = page.locator('.recipe-row').first();
+  const add = row.getByRole('button', {name: 'Add missing to shopping list', exact: true});
+  await add.click();
+  await expect(row.getByRole('alert')).toContainText('Check your connection');
+  expect(await page.evaluate(() => localStorage.getItem('ulamify.shopping.v1'))).toBeNull();
+  unavailable = false;
+  await add.click();
+  await expect(row.getByRole('status')).toContainText('Missing ingredients are in your shopping list.');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ulamify.shopping.v1')).items[0].quantity)).toBe('4 cloves');
+});
+
 test('homepage discovers responsive hero in HTML and defers editor/admin code', async ({page, request}) => {
   const response = await request.get('/');
   const html = await response.text();

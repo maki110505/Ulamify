@@ -1,3 +1,4 @@
+import {recipePage} from './recipe-page';
 import {test, expect} from '@playwright/test';
 import {waitForApiQuota} from './api-quota';
 
@@ -28,12 +29,14 @@ test('long match lists expand and missing quantities stay associated with their 
   const matched = ['chicken', 'garlic', 'soy sauce', 'vinegar'];
   const missing = ['bay leaves', 'pepper', 'onion', 'egg', 'tomato'];
   await page.addInitScript(() => localStorage.setItem('ulamify.pantry', JSON.stringify(['chicken'])));
-  await page.route('**/api/recipes?*', route => route.fulfill({json: {success: true, data: [{
+  const fixture = {
     id: 'comparison-fixture', title: 'Ingredient comparison dish', author: {id: 'cook', displayName: 'Fixture cook'},
     image: null, cost: 120, time: 25, servings: 3, rating: 0, ratingCount: 0,
     ingredients: [...matched, ...missing].map(name => ({name, quantity: name === 'egg' ? '2 pieces' : '1 portion'})),
     match: {matched, missing, matchedCount: 4, totalIngredients: 9, matchPercentage: 44},
-  }]}}));
+  };
+  await page.route("**/api/recipe-summaries?*", route => route.fulfill({json: {success: true, data: recipePage(route, [fixture])}}));
+  await page.route("**/api/recipes/comparison-fixture", route => route.fulfill({json: {success: true, data: fixture}}));
   await page.route('**/api/searches', route => route.fulfill({json: {success: true, data: {}}}));
   await page.goto('/find');
   const row = page.getByRole('article').filter({hasText: 'Ingredient comparison dish'});

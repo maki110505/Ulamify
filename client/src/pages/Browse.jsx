@@ -1,3 +1,5 @@
+import {useDebouncedValue} from '../hooks/useDebouncedValue';
+import {RecipePagination} from '../components/RecipePagination';
 import {translateUi} from '../lib/messages';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {useLanguage} from '../context/LanguageContext';
@@ -16,22 +18,31 @@ export default function Browse() {
   const search = params.get('q') || '';
   const selectedId = params.get('recipe');
   const previewHeading = useRef(null);
+  const indexHeading = useRef(null); const resultFocus = useRef(false);
   const selectedButton = useRef(null);
   const lastChoice = useRef(null);
   const searchInput = useRef(null);
   const [announcement, setAnnouncement] = useState('');
   const collections = useResource('/collections');
-  const query = new URLSearchParams({sort: collection === 'favorites' ? 'rating' : 'recent'});
+  const term = search.normalize('NFKC').trim();
+  const settledTerm = useDebouncedValue(term);
+  const query = new URLSearchParams({sort: collection === 'favorites' ? 'rating' : 'recent', page: params.get('page') || '1', language, ...(settledTerm ? {q: settledTerm} : {})});
   if (collection !== 'all') query.set('collection', collection);
-  const result = useResource(`/recipes?${query}`);
-  const term = search.normalize('NFKC').trim().toLowerCase();
-  const localized = useMemo(() => (result.data || []).map(original => ({original, view: translatedRecipe(original, language)})), [result.data, language]);
-  const rows = localized.filter(({original, view}) => `${original.title} ${view.recipe.title} ${original.author.displayName}`.normalize('NFKC').toLowerCase().includes(term)).map(({original, view}) => ({...view.recipe, contentLanguage: view.translated ? language : original.originalLanguage || ""}));
-  const selected = rows.find(recipe => recipe.id === selectedId);
+  const resource = useResource(`/recipe-summaries?${query}`);
+  const result = {...resource, loading: resource.loading || term !== settledTerm};
+
+  const localized = useMemo(() => (result.data?.items || []).map(original => ({original, view: translatedRecipe(original, language)})), [result.data, language]);
+  const rows = localized.map(({original, view}) => ({...view.recipe, contentLanguage: view.translated ? language : original.originalLanguage || ''}));
+  const selectedSummary = rows.find(recipe => recipe.id === selectedId);
+  const detail = useResource(selectedSummary ? '/recipes/' + encodeURIComponent(selectedSummary.id) : null);
+  const selectedView = detail.data ? translatedRecipe(detail.data, language) : null;
+  const selected = selectedView ? {...selectedView.recipe, contentLanguage: selectedView.translated ? language : detail.data.originalLanguage || ''} : null;
+  const total = result.data?.total || 0;
   const collectionRows = (collections.data || [{id: 'all', label: 'All recipes'}]).map(item => collectionLabel(item, language));
   const activeCollection = collectionRows.find(item => item.id === collection);
-  const heading = translateUi(term ? (rows.length === 1 ? "{count} matching recipe" : "{count} matching recipes") : (rows.length === 1 ? "{count} recipe" : "{count} recipes"), language, {count: rows.length});
+  const heading = translateUi(term ? (total === 1 ? "{count} matching recipe" : "{count} matching recipes") : (rows.length === 1 ? "{count} recipe" : "{count} recipes"), language, {count: total});
 
+  useEffect(() => {if (!result.loading && resultFocus.current) {indexHeading.current?.focus(); resultFocus.current = false;}}, [result.loading]);
   function choose(id, button) {
     selectedButton.current = button;
     lastChoice.current = button;
@@ -58,7 +69,7 @@ export default function Browse() {
     lastChoice.current = selectedButton.current;
     previewHeading.current?.focus({preventScroll: true});
     previewHeading.current?.scrollIntoView({block: 'nearest', behavior: 'instant'});
-  }, [selected]);
+  }, [selected?.id, detail.loading]);
   useEffect(() => {
     setAnnouncement('');
     if (result.loading || result.error) return;
@@ -91,7 +102,7 @@ export default function Browse() {
       {term ? (translateUi("Try another dish name or cook, or clear your search in this collection.", language)) : (translateUi("Explore another collection or share a recipe.", language))}
     </Notice> : <div className={'browse-editorial' + (!selected ? ' browse-editorial--list' : '')}>
       <section className="browse-index" aria-labelledby="browse-results-heading">
-        <h2 id="browse-results-heading">{heading}</h2>
+        <h2 id="browse-results-heading" tabIndex={-1} ref={indexHeading}>{heading}</h2>
         <ul className="border-t border-line">{rows.map(recipe =>
           <li key={recipe.id} className="border-b border-line">
             <button type="button" className="browse-choice" aria-pressed={recipe.id === selectedId} aria-controls={recipe.id === selectedId ? 'browse-preview' : undefined}
@@ -101,7 +112,10 @@ export default function Browse() {
               {recipe.id === selectedId && <span className="small">{translateUi("Preview open", language)}</span>}
             </button>
           </li>)}</ul>
+        <RecipePagination data={result.data} onPage={page => {resultFocus.current = true; const next = new URLSearchParams(params); next.set("page", String(page)); next.delete("recipe"); setParams(next);}} />
       </section>
+      {selectedSummary && detail.loading && <Loading />}
+      {selectedSummary && detail.error && <ErrorState error={detail.error} retry={detail.reload} />}
       {selected && <article id="browse-preview" className="browse-feature" aria-labelledby="preview-title">
         <h2 id="preview-title" lang={selected.contentLanguage} ref={previewHeading} tabIndex={-1}>{selected.title}</h2>
         <RecipePhoto lang={selected.imageAlt ? selected.originalLanguage || "" : selected.contentLanguage} key={selected.id + selected.image} image={selected.image} photo={selected.photo} description={selected.imageAlt} alt={selected.title} sizes="(max-width: 767px) 100vw, 50vw" width="620" height="390" />

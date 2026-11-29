@@ -1,3 +1,4 @@
+import {RecipePagination} from './RecipePagination';
 import {translateUi} from '../lib/messages';
 import {useEffect, useRef, useState} from 'react';
 import {useText} from '../context/LanguageContext';
@@ -63,6 +64,7 @@ export function SavedCollections() {
   const {favorites, favoritesLoading, favoritesError, refreshFavorites} = useAuth();
   const result = useResource('/my/collections');
   const [params, setParams] = useSearchParams(); const selectedId = params.get('collection');
+  const recipes = useResource('/recipe-summaries?' + new URLSearchParams({scope: 'favorites', sort: 'recent', language, page: params.get('page') || '1', ...(selectedId ? {collectionId: selectedId} : {})}));
   const [dialog, setDialog] = useState(null); const [message, setMessage] = useState('');
   const live = useRef(true); const activeDialog = useRef(dialog); const activeSelection = useRef(selectedId);
   activeDialog.current = dialog; activeSelection.current = selectedId;
@@ -70,18 +72,19 @@ export function SavedCollections() {
   const heading = useRef(null); const focusResults = useRef(false);
   const favoriteKey = JSON.stringify(favorites.map(recipe => recipe.id).sort());
   const previousFavorites = useRef(favoriteKey);
-  useEffect(() => {if (previousFavorites.current !== favoriteKey) {previousFavorites.current = favoriteKey; result.reload();}}, [favoriteKey, result.reload]);
+  useEffect(() => {if (previousFavorites.current !== favoriteKey) {previousFavorites.current = favoriteKey; result.reload(); recipes.reload();}}, [favoriteKey, result.reload, recipes.reload]);
   useEffect(() => {
-    const refresh = () => {result.reload(); refreshFavorites().catch(() => {});};
+    const refresh = () => {result.reload(); recipes.reload(); refreshFavorites().catch(() => {});};
     window.addEventListener('focus', refresh); return () => window.removeEventListener('focus', refresh);
-  }, [refreshFavorites, result.reload]);
+  }, [refreshFavorites, result.reload, recipes.reload]);
   const collections = result.data || [];
   const selected = collections.find(row => row.id === selectedId);
-  const rows = selectedId ? favorites.filter(recipe => selected?.recipeIds.includes(recipe.id)) : favorites;
-  useEffect(() => {if (focusResults.current && !result.loading && !favoritesLoading) {heading.current?.focus(); focusResults.current = false;}}, [selectedId, result.loading, favoritesLoading]);
+  const rows = recipes.data?.items || [];
+  const total = recipes.data?.total || 0;
+  useEffect(() => {if (focusResults.current && !result.loading && !favoritesLoading && !recipes.loading) {heading.current?.focus(); focusResults.current = false;}}, [selectedId, result.loading, favoritesLoading, recipes.loading]);
   function choose(id) {
     focusResults.current = true;
-    setParams(previous => {const next = new URLSearchParams(previous); if (id) next.set('collection', id); else next.delete('collection'); return next;});
+    setParams(previous => {const next = new URLSearchParams(previous); next.delete("page"); if (id) next.set('collection', id); else next.delete('collection'); return next;});
     if (!dialog && (id === selectedId || (!id && !selectedId))) {heading.current?.focus(); focusResults.current = false;}
   }
   function openDialog(value) {setMessage(''); setDialog(value);}
@@ -99,7 +102,7 @@ export function SavedCollections() {
   }
   function organized(request) {
     if (!live.current) return;
-    setMessage("Recipe collections updated."); result.reload();
+    setMessage("Recipe collections updated."); result.reload(); recipes.reload();
     if (activeDialog.current === request) {focusResults.current = true; setDialog(null);}
   }
   const favoriteIds = new Set(favorites.map(recipe => recipe.id));
@@ -121,10 +124,11 @@ export function SavedCollections() {
         <p className="small muted">{translateUi("Removing a recipe from saved also removes it from every collection.", language)}</p><Button to="/find" variant="ghost">{translateUi("Find another recipe →", language)}</Button>
       </aside>
       <section className="saved-results" aria-labelledby="saved-results-title">
-        <header className="saved-results-heading"><div><h2 id="saved-results-title" tabIndex={-1} ref={heading}>{selectedId ? selected?.name || (translateUi("Collection", language)) : (translateUi("All saved recipes", language))}</h2><p className="small muted">{t(rows.length === 1 ? "{count} recipe" : "{count} recipes", {count: rows.length})}</p></div>
+        <header className="saved-results-heading"><div><h2 id="saved-results-title" tabIndex={-1} ref={heading}>{selectedId ? selected?.name || (translateUi("Collection", language)) : (translateUi("All saved recipes", language))}</h2><p className="small muted">{t(total === 1 ? "{count} recipe" : "{count} recipes", {count: total})}</p></div>
           {selected && <div className="row-actions"><Button variant="secondary" onClick={() => openDialog({kind: 'rename', collection: selected})}>{translateUi("Rename collection", language)}</Button><Button variant="ghost" onClick={() => openDialog({kind: 'delete', collection: selected})}>{translateUi("Delete collection", language)}</Button></div>}
         </header>
-        {favoritesLoading ? <Loading /> : favoritesError ? <ErrorState error={favoritesError} retry={() => refreshFavorites().catch(() => {})} /> : selectedId && result.loading ? <Loading /> : selectedId && result.error ? <ErrorState error={result.error} retry={result.reload} /> : selectedId && !selected ? <Notice title={translateUi("This collection is no longer available.", language)} action={<Button variant="secondary" onClick={() => choose(null)}>{translateUi("Show all saved recipes", language)}</Button>}>{translateUi("It may have been deleted in another tab.", language)}</Notice> : rows.length ? <div className="recipe-list">{rows.map(recipe => <RecipeRow recipe={recipe} mode="saved" key={recipe.id} onSavedChange={() => {setMessage({key: "{title} removed from saved recipes.", values: {title: recipe.title}}); heading.current?.focus();}} extraAction={<Button variant="ghost" className="text-button" aria-label={(translateUi("Organize ", language)) + recipe.title} onClick={() => openDialog({kind: 'organize', recipe})}>{translateUi("Organize", language)}</Button>} />)}</div> : selectedId ? <Notice title={translateUi("Nothing in this collection yet.", language)} action={<Button variant="secondary" onClick={() => choose(null)}>{translateUi("Choose from saved recipes", language)}</Button>}>{translateUi("Open All saved recipes and use Organize to add dishes here.", language)}</Notice> : <Notice title={translateUi("Your shelf is ready.", language)} action={<Button to="/browse">{translateUi("Find your first favorite →", language)}</Button>}>{translateUi("Save a recipe that you’d like to make again.", language)}</Notice>}
+        {favoritesLoading || recipes.loading ? <Loading /> : recipes.error && (!selectedId || selected) ? <ErrorState error={recipes.error} retry={recipes.reload} /> : favoritesError ? <ErrorState error={favoritesError} retry={() => refreshFavorites().catch(() => {})} /> : selectedId && result.loading ? <Loading /> : selectedId && result.error ? <ErrorState error={result.error} retry={result.reload} /> : selectedId && !selected ? <Notice title={translateUi("This collection is no longer available.", language)} action={<Button variant="secondary" onClick={() => choose(null)}>{translateUi("Show all saved recipes", language)}</Button>}>{translateUi("It may have been deleted in another tab.", language)}</Notice> : rows.length ? <div className="recipe-list">{rows.map(recipe => <RecipeRow recipe={recipe} mode="saved" key={recipe.id} onSavedChange={() => {setMessage({key: "{title} removed from saved recipes.", values: {title: recipe.title}}); heading.current?.focus();}} extraAction={<Button variant="ghost" className="text-button" aria-label={(translateUi("Organize ", language)) + recipe.title} onClick={() => openDialog({kind: 'organize', recipe})}>{translateUi("Organize", language)}</Button>} />)}</div> : selectedId ? <Notice title={translateUi("Nothing in this collection yet.", language)} action={<Button variant="secondary" onClick={() => choose(null)}>{translateUi("Choose from saved recipes", language)}</Button>}>{translateUi("Open All saved recipes and use Organize to add dishes here.", language)}</Notice> : <Notice title={translateUi("Your shelf is ready.", language)} action={<Button to="/browse">{translateUi("Find your first favorite →", language)}</Button>}>{translateUi("Save a recipe that you’d like to make again.", language)}</Notice>}
+        <RecipePagination data={recipes.data} onPage={page => setParams(current => {const next = new URLSearchParams(current); next.set("page", String(page)); return next;})} />
       </section>
     </div>
     {dialog?.kind === 'create' && <CollectionNameDialog onClose={close} onSaved={row => saved(row, dialog)} />}

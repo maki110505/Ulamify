@@ -1,3 +1,4 @@
+import {recipePage} from './recipe-page';
 import { test, expect } from '@playwright/test';
 import { waitForApiQuota } from './api-quota';
 
@@ -15,7 +16,7 @@ test('Browse filters as you type and previews only the dish you choose', async (
     {...recipe, id: 'tinola', title: 'Chicken tinola'},
     {...recipe, id: 'pancit', title: 'Pancit guisado'},
   ];
-  await page.route('**/api/recipes?sort=recent', route => route.fulfill({json: {success: true, data: dishes}}));
+  await page.route('**/api/recipe-summaries?*', route => route.fulfill({json: {success: true, data: recipePage(route, dishes)}}));
   await page.route('**/api/recipes/tinola', route => route.fulfill({json: {success: true, data: dishes[1]}}));
   await page.goto('/browse');
   const search = page.getByRole('searchbox');
@@ -46,11 +47,11 @@ test('homepage renders API content with loading, retry and empty states', async 
   let release;
   const gate = new Promise(resolve => {release = resolve;});
   let mode = 'data';
-  await page.route('**/api/recipes?sort=recent', async route => {
+  await page.route('**/api/recipe-summaries?*', async route => {
     await gate;
     if (mode === 'error') return route.fulfill({status: 503, json: {success: false, error: {message: 'Temporary API outage.'}}});
     if (mode === 'busy') return route.fulfill({status: 429, contentType: 'text/plain', body: 'Too many requests'});
-    return route.fulfill({json: {success: true, data: mode === 'empty' ? [] : [recipe]}});
+    return route.fulfill({json: {success: true, data: recipePage(route, mode === 'empty' ? [] : [recipe])}});
   });
   try {
     await page.goto('/');
@@ -82,10 +83,11 @@ test('saved collection distinguishes loading, fetch errors, saved state and expi
   const gate = new Promise(resolve => {release = resolve;});
   let signedIn = true;
   let favorites = [];
+  await page.route("**/api/recipe-summaries?*", route => route.fulfill({json: {success: true, data: recipePage(route, favorites)}}));
   let failure = false;
   await page.route('**/api/auth/me', route => route.fulfill({json: {success: true,
     data: signedIn ? {id: 'member', displayName: 'Member', role: 'user'} : null}}));
-  await page.route('**/api/favorites', async route => {
+  await page.route('**/api/favorite-ids', async route => {
     await gate;
     if (failure) return route.fulfill({status: 503, json: {success: false, error: {message: 'Collection is temporarily unavailable.'}}});
     return route.fulfill({json: {success: true, data: favorites}});
@@ -121,7 +123,7 @@ test('saved collection distinguishes loading, fetch errors, saved state and expi
 test('older and malformed browser drafts load safely and saved edits restore', async ({page}) => {
   const member = {id: 'member', displayName: 'Member', role: 'user'};
   await page.route('**/api/auth/me', route => route.fulfill({json: {success: true, data: member}}));
-  await page.route('**/api/favorites', route => route.fulfill({json: {success: true, data: []}}));
+  await page.route('**/api/favorite-ids', route => route.fulfill({json: {success: true, data: []}}));
   await page.route('**/api/recipes/api-only-dish', route => route.fulfill({json: {success: true, data: {...recipe, authorId: member.id}}}));
   await page.addInitScript(() => {
     if (!localStorage.getItem('draft-fixture-ready')) {
@@ -154,8 +156,8 @@ test('an older session lookup cannot undo a successful login', async ({page}) =>
   const gate = new Promise(resolve => {release = resolve;});
   await page.route('**/api/auth/me', async route => {await gate; await route.fulfill({json: {success: true, data: null}});});
   await page.route('**/api/auth/login', route => route.fulfill({json: {success: true, data: {id: 'member', displayName: 'Member', role: 'user'}}}));
-  await page.route('**/api/favorites', route => route.fulfill({json: {success: true, data: []}}));
-  await page.route('**/api/my/recipes', route => route.fulfill({json: {success: true, data: []}}));
+  await page.route('**/api/favorite-ids', route => route.fulfill({json: {success: true, data: []}}));
+  await page.route('**/api/recipe-summaries?*', route => route.fulfill({json: {success: true, data: recipePage(route, [])}}));
   try {
     await page.goto('/login');
     await page.getByLabel('Email address', {exact: true}).fill('member@example.test');

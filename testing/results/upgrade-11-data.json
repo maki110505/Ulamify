@@ -1,0 +1,812 @@
+{
+  "fixtureRecipes": 250,
+  "conditions": "Local MySQL; warmed pool; three serial runs per filter; timings include snapshot and alias lookup. Diagnostic data, not a production load test.",
+  "measurements": [
+    {
+      "label": "recent",
+      "total": 266,
+      "pageBytes": 7922,
+      "timesMs": [
+        9.84,
+        6.5,
+        8.29
+      ],
+      "plans": [
+        {
+          "kind": "count",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "v",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "u",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        },
+        {
+          "kind": "page",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "v",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "u",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "cost",
+      "total": 109,
+      "pageBytes": 7788,
+      "timesMs": [
+        6.15,
+        5.14,
+        4.75
+      ],
+      "plans": [
+        {
+          "kind": "count",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "u",
+              "access": "index",
+              "key": "username",
+              "estimatedRowsPerScan": 30
+            },
+            {
+              "table": "r",
+              "access": "ref",
+              "key": "author_id",
+              "estimatedRowsPerScan": 3
+            },
+            {
+              "table": "t",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "v",
+              "access": "ref",
+              "key": "<auto_key0>",
+              "estimatedRowsPerScan": 10
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        },
+        {
+          "kind": "page",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "v",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "u",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "time",
+      "total": 80,
+      "pageBytes": 7910,
+      "timesMs": [
+        5.07,
+        5.13,
+        4.81
+      ],
+      "plans": [
+        {
+          "kind": "count",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "u",
+              "access": "index",
+              "key": "username",
+              "estimatedRowsPerScan": 30
+            },
+            {
+              "table": "r",
+              "access": "ref",
+              "key": "author_id",
+              "estimatedRowsPerScan": 3
+            },
+            {
+              "table": "t",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "v",
+              "access": "ref",
+              "key": "<auto_key0>",
+              "estimatedRowsPerScan": 10
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        },
+        {
+          "kind": "page",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "v",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "u",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "pantry",
+      "total": 262,
+      "pageBytes": 9281,
+      "timesMs": [
+        13.09,
+        12.08,
+        12.37
+      ],
+      "plans": [
+        {
+          "kind": "count",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "g",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 100
+            },
+            {
+              "table": "i",
+              "access": "index",
+              "key": "name",
+              "estimatedRowsPerScan": 37
+            },
+            {
+              "table": "ri",
+              "access": "ref",
+              "key": "ingredient_id",
+              "estimatedRowsPerScan": 2
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "u",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "v",
+              "access": "ref",
+              "key": "<auto_key0>",
+              "estimatedRowsPerScan": 10
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        },
+        {
+          "kind": "page",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "g",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 100
+            },
+            {
+              "table": "i",
+              "access": "index",
+              "key": "name",
+              "estimatedRowsPerScan": 37
+            },
+            {
+              "table": "ri",
+              "access": "ref",
+              "key": "ingredient_id",
+              "estimatedRowsPerScan": 2
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "u",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "v",
+              "access": "ref",
+              "key": "<auto_key0>",
+              "estimatedRowsPerScan": 10
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "search",
+      "total": 1,
+      "pageBytes": 714,
+      "timesMs": [
+        6.61,
+        4.47,
+        5.2
+      ],
+      "plans": [
+        {
+          "kind": "count",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "v",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "u",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        },
+        {
+          "kind": "page",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "v",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "u",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "favorites",
+      "total": 125,
+      "pageBytes": 7922,
+      "timesMs": [
+        7.43,
+        6.57,
+        5.63
+      ],
+      "plans": [
+        {
+          "kind": "count",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "u",
+              "access": "index",
+              "key": "username",
+              "estimatedRowsPerScan": 30
+            },
+            {
+              "table": "r",
+              "access": "ref",
+              "key": "author_id",
+              "estimatedRowsPerScan": 3
+            },
+            {
+              "table": "t",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "f",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "v",
+              "access": "ref",
+              "key": "<auto_key0>",
+              "estimatedRowsPerScan": 10
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        },
+        {
+          "kind": "page",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "v",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "f",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "u",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "mine",
+      "total": 250,
+      "pageBytes": 7922,
+      "timesMs": [
+        8.84,
+        5.5,
+        8.1
+      ],
+      "plans": [
+        {
+          "kind": "count",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "u",
+              "access": "const",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "v",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        },
+        {
+          "kind": "page",
+          "expandedView": true,
+          "tables": [
+            {
+              "table": "u",
+              "access": "const",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "v",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "r0",
+              "access": "index",
+              "key": "idx_recipes_time",
+              "estimatedRowsPerScan": 266
+            },
+            {
+              "table": "v0",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "r",
+              "access": "eq_ref",
+              "key": "PRIMARY",
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "t",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            },
+            {
+              "table": "m",
+              "access": "ALL",
+              "key": null,
+              "estimatedRowsPerScan": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fullLegacyListBytes": 1708265,
+  "fixtureFullListBytes": 1687791
+}

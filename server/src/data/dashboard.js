@@ -1,3 +1,4 @@
+import {createRecipeList} from './recipe-list.js';
 export function createDashboard(store) {
   return async function dashboard({maxCost, maxTime}) {
     // Keep counts, rankings and recipe details in the same read snapshot.
@@ -18,7 +19,8 @@ export function createDashboard(store) {
         ORDER BY total_cost_php,cooking_minutes,id LIMIT 6`,
       [maxCost ?? null, maxCost ?? null, maxTime ?? null, maxTime ?? null]);
       const ids = [...new Set([...top, ...recent, ...picks].map(r => r.id))];
-      const recipes = new Map((await store.recipes(ids, connection)).map(r => [r.id, r]));
+      const summaries = await createRecipeList(store)({ids, pageSize: Math.max(1, ids.length)}, null, connection);
+      const recipes = new Map(summaries.items.map(r => [r.id, r]));
       const ordered = rows => rows.map(r => recipes.get(r.id));
       return {...counts, ingredients, topRated: ordered(top), recent: ordered(recent),
         picks: ordered(picks), filters: {maxCost: maxCost ?? null, maxTime: maxTime ?? null}};

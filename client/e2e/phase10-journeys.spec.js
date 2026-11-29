@@ -1,3 +1,4 @@
+import {recipePage} from './recipe-page';
 import {test, expect} from '@playwright/test';
 
 const member = {id: 'phase10-member', username: 'phase10_member', displayName: 'Fixture cook', role: 'user', email: 'fixture@example.test'};
@@ -17,6 +18,8 @@ test.beforeEach(async ({page}) => {
     else if (path === '/ingredients/aliases') data = {bawang: 'garlic', manok: 'chicken'};
     else if (path === '/ingredients') data = ['chicken', 'garlic'];
     else if (path === '/categories') data = ['Chicken'];
+    else if (path === '/recipe-summaries') data = recipePage(route, [recipe]);
+    else if (path === '/favorite-ids') data = [{id: recipe.id}];
     else if (path === '/favorites' || path === '/my/recipes' || path === '/recipes') data = [recipe];
     else if (path === '/my/collections') data = [{id: 'collection-one', name: 'Family', recipeIds: [recipe.id]}];
     else if (path === '/collections') data = [{id: 'all', label: 'All recipes', description: 'Recipes shared by the community.'}, {id: 'quick', label: '30 minutes or less'}];

@@ -3,7 +3,8 @@ import helmet from 'helmet';
 import session from 'express-session';
 import { rateLimit } from 'express-rate-limit';
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import {heroPreload} from './services/hero-preload.js';
 import { fileURLToPath } from 'node:url';
 import { createPool } from './db/pool.js';
 import { MysqlSessionStore, SESSION_MAX_AGE } from './db/session-store.js';
@@ -49,7 +50,16 @@ export function createApp({store, pool, mailer, recoveryConfig, secret = process
   }
   app.use('/api', (req, res, next) => next(new HttpError(404, 'API route not found.')));
   const clientBuild = fileURLToPath(new URL('../../client/dist', import.meta.url));
-  if (existsSync(clientBuild)) {app.use(express.static(clientBuild)); app.get('/{*path}', (req, res) => res.sendFile(`${clientBuild}/index.html`));}
+  if (existsSync(clientBuild)) {
+    const index = readFileSync(`${clientBuild}/index.html`, 'utf8');
+    app.get('/', async (req, res) => {
+      let preload = '';
+      if (database) try {preload = await heroPreload(database);} catch { /* The app still renders its normal API error state if MySQL is unavailable. */ }
+      res.set('Cache-Control', 'no-store').type('html').send(index.replace('</head>', preload + '</head>'));
+    });
+    app.use(express.static(clientBuild, {setHeaders(res, path) {if (/[\\/]assets[\\/]/.test(path)) res.set('Cache-Control', 'public,max-age=31536000,immutable');}}));
+    app.get('/{*path}', (req, res) => res.sendFile(`${clientBuild}/index.html`));
+  }
   app.use((req, res, next) => next(new HttpError(404, 'Page not found.')));
   app.use(errorHandler);
   return app;

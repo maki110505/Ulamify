@@ -14,6 +14,7 @@ import { recipeCollections, inCollection } from '../data/collections.js';
 import { createMedia } from '../data/media.js';
 import { createSavedCollections } from '../data/saved-collections.js';
 import {createHash} from 'node:crypto';
+import {createRecipeList} from '../data/recipe-list.js';
 import {createMailer} from '../services/mail.js';
 import {createPasswordRecovery, RECOVERY_MESSAGE} from '../services/password-recovery.js';
 
@@ -46,9 +47,10 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   const collectionLimit = rateLimit({windowMs: 900000, limit: 120, keyGenerator: req => req.user.id, standardHeaders: 'draft-8', legacyHeaders: false,
     message: {success: false, error: {message: 'Please wait before making more collection changes.'}}});
   const dashboard = createDashboard(store);
+  const recipeList = createRecipeList(store);
   const owner = requireOwner(async req => (await findRecipe(req.params.id)).authorId);
   const findRecipe = async id => {
-    const row = (await store.recipes()).find(r => r.id === id);
+    const row = (await store.recipes([id]))[0];
     if (!row) throw new HttpError(404, 'This recipe is no longer here.');
     return row;
   };
@@ -171,6 +173,12 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
     res.type(format === 'webp' ? 'image/webp' : 'image/jpeg').send(bytes);
   });
   api.get('/collections', (req, res) => ok(res, recipeCollections.map(({id, label, description}) => ({id, label, description}))));
+  api.get('/recipe-summaries', async (req, res, next) => {
+    const filters = recipeFilters.extend({page: z.coerce.number().int().min(1).max(100000).default(1), pageSize: z.coerce.number().int().min(1).max(48).default(12),
+      language: z.enum(['en','fil']).default('en'), scope: z.enum(['public','mine','favorites']).default('public'), authorId: z.string().min(1).max(64).optional(), collectionId: z.uuid().optional()}).refine(value => !value.collectionId || value.scope === 'favorites', 'Choose saved collections from favorites.').parse(req.query);
+    if (filters.scope !== 'public') return signedIn(req, res, error => error ? next(error) : recipeList(filters, req.user.id).then(data => ok(res, data)).catch(next));
+    ok(res, await recipeList(filters));
+  });
   api.get('/recipes', async (req, res) => {
     const filters = recipeFilters.parse(req.query);
     const dictionary = await store.aliases();
@@ -190,6 +198,10 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   api.get('/users/:id', async (req, res) => {
     const user = await store.userById(req.params.id);
     if (!user) throw new HttpError(404, 'This kitchen could not be found.');
+    if (req.query.profile === '1') {
+      const [[count]] = await store.pool.execute('SELECT COUNT(*) AS total FROM recipes WHERE author_id=?', [user.id]);
+      return ok(res, {...publicUser(user), recipeCount: count.total});
+    }
     ok(res, {...publicUser(user), recipes: (await store.recipes()).filter(r => r.authorId === user.id)});
   });
   api.get('/my/recipes', signedIn, async (req, res) => ok(res, (await store.recipes()).filter(r => r.authorId === req.user.id)));
@@ -209,6 +221,10 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
     const [saved] = await store.pool.execute('SELECT recipe_id FROM favorites WHERE user_id=?', [req.user.id]);
     const ids = new Set(saved.map(r => r.recipe_id));
     ok(res, (await store.recipes()).filter(r => ids.has(r.id)));
+  });
+  api.get('/favorite-ids', signedIn, async (req, res) => {
+    const [rows] = await store.pool.execute('SELECT recipe_id AS id FROM favorites WHERE user_id=? ORDER BY recipe_id', [req.user.id]);
+    ok(res, rows);
   });
   api.post('/favorites/:id', signedIn, async (req, res) => {
     await savedCollections.favorite(req.user.id, savedRecipeId.parse(req.params.id), true);

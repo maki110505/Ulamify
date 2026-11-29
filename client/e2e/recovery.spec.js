@@ -1,3 +1,4 @@
+import {recipePage} from './recipe-page';
 import {test, expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -44,7 +45,8 @@ test('registration errors link to fields, preserve values and allow password man
 
 test('recipe field errors identify the ingredient row and clear when that row is removed', async ({page}) => {
   await page.route('**/api/auth/me', route => route.fulfill({json: {success: true, data: {id: 'form-member', displayName: 'Form member', role: 'user'}}}));
-  await page.route('**/api/favorites', route => route.fulfill({json: {success: true, data: []}}));
+  await page.route('**/api/favorite-ids', route => route.fulfill({json: {success: true, data: []}}));
+  await page.route('**/api/recipe-summaries?*', route => route.fulfill({json: {success: true, data: recipePage(route, [])}}));
   await page.goto('/share');
   await page.getByLabel('Recipe name', {exact: true}).fill('Ingredient error test');
   await page.getByLabel('A little story behind it').fill('A recipe for checking ingredient error links.');

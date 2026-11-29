@@ -1,3 +1,4 @@
+import {recipePage} from './recipe-page';
 import {test, expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -92,7 +93,8 @@ test('collection failure preserves saved recipes, supports retry, and private na
   await waitForApiQuota(page); let member = true; let failed = true;
   const id = randomUUID();
   await page.route('**/api/auth/me', route => route.fulfill({json: {success: true, data: member ? {id: 'member', displayName: 'Member', role: 'user'} : null}}));
-  await page.route('**/api/favorites', route => route.fulfill({json: {success: true, data: []}}));
+  await page.route('**/api/favorite-ids', route => route.fulfill({json: {success: true, data: []}}));
+  await page.route('**/api/recipe-summaries?*', route => route.fulfill({json: {success: true, data: recipePage(route, [])}}));
   await page.route('**/api/my/collections', route => failed ? route.fulfill({status: 503, json: {success: false, error: {message: 'Collections unavailable for this test.'}}}) : route.fulfill({json: {success: true, data: [{id, name: 'Private family meals', recipeIds: [], recipeCount: 0}]}}));
   await page.goto('/saved');
   await expect(page.getByRole('alert')).toContainText('Collections unavailable');
@@ -108,7 +110,8 @@ test('a late collection save cannot change the page after the member session end
   test.setTimeout(90000); await waitForApiQuota(page);
   let member = true; let release; const gate = new Promise(resolve => {release = resolve;});
   await page.route('**/api/auth/me', route => route.fulfill({json: {success: true, data: member ? {id: 'member', displayName: 'Member', role: 'user'} : null}}));
-  await page.route('**/api/favorites', route => route.fulfill({json: {success: true, data: []}}));
+  await page.route('**/api/favorite-ids', route => route.fulfill({json: {success: true, data: []}}));
+  await page.route('**/api/recipe-summaries?*', route => route.fulfill({json: {success: true, data: recipePage(route, [])}}));
   await page.route('**/api/my/collections', async route => {
     if (route.request().method() !== 'POST') return route.fulfill({json: {success: true, data: []}});
     await gate;

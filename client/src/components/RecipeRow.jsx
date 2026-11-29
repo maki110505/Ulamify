@@ -1,3 +1,4 @@
+import {useResource} from '../hooks/useResource';
 import {translateMessage, messageLanguage} from '../lib/formLanguage';
 import {translateUi} from '../lib/messages';
 import {formatRating} from '../lib/locale';
@@ -6,7 +7,7 @@ import { useState } from 'react';
 import { useAuth, usePantry } from '../context/AppContext';
 import { RecipePhoto } from './RecipePhoto';
 import { money } from '../lib/api';
-import { Button, Modal } from './ui';
+import { Button, Modal, Loading, ErrorState } from './ui';
 import { ShoppingListButton } from './ShoppingListButton';
 import {useLanguage} from '../context/LanguageContext';
 import {translatedRecipe} from '../lib/recipeTranslation';
@@ -60,14 +61,20 @@ export function RecipeRow({recipe, mode = 'default', extraAction, onSavedChange}
       {match.missing.length > 0 && <ShoppingListButton recipe={recipe} missing={match.missing} />}
     </div>}
     {quantitiesOpen && <Modal title={(translateUi("Missing ingredients for ", language)) + recipe.title} onClose={() => setQuantitiesOpen(false)}>
-      <p>{translateUi("For {count} servings. Check what you need before shopping.", language, {count: recipe.servings})}</p>
-      <ul>{match.missing.map(name => {
-        const ingredient = recipe.ingredients.find(item => normalize(item.name) === name);
-        return <li key={name}>{ingredient?.quantity} {ingredientLabel(name, language)}</li>;
-      })}</ul>
-      <ShoppingListButton recipe={recipe} missing={match.missing} />
+      <MissingQuantities recipe={recipe} missing={match.missing} />
       <Button to={`/recipes/${recipe.id}`}>{translateUi("Open full recipe →", language)}</Button>
       <Button variant="secondary" onClick={() => setQuantitiesOpen(false)}>{translateUi("Back to matches", language)}</Button>
     </Modal>}
   </article>;
+}
+
+function MissingQuantities({recipe, missing}) {
+  const {language} = useLanguage(); const {normalize} = usePantry();
+  const resource = useResource(recipe.summary ? '/recipes/' + encodeURIComponent(recipe.id) : null);
+  if (resource.loading) return <Loading />;
+  if (resource.error) return <ErrorState error={resource.error} retry={resource.reload} />;
+  const full = recipe.summary ? resource.data : recipe;
+  return <><p>{translateUi('For {count} servings. Check what you need before shopping.', language, {count: full.servings})}</p>
+    <ul>{missing.map(name => {const ingredient = full.ingredients.find(item => normalize(item.name) === name); return <li key={name}>{ingredient?.quantity} {ingredientLabel(name, language)}</li>;})}</ul>
+    <ShoppingListButton recipe={full} missing={missing} /></>;
 }

@@ -1,5 +1,6 @@
 import {translateUi, filipinoMessages} from './messages.js';
 const messages = {
+  'Choose saved collections from favorites.': 'Pumili ng mga koleksyon mula sa mga naka-save na recipe.',
   'Please check the following fields.': 'Pakisuri ang mga sumusunod na field.',
   'Please check the highlighted fields.': 'Pakisuri ang mga naka-highlight na field.',
   'Your passwords don’t match.': 'Hindi magkatugma ang mga password.',

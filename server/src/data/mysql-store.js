@@ -141,6 +141,10 @@ export function createMysqlStore(pool) {
         const {language, ...content} = input.translation;
         await connection.execute('INSERT INTO recipe_translations(recipe_id,original_language,translated_language,content,source_hash) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE original_language=VALUES(original_language),translated_language=VALUES(translated_language),content=VALUES(content),source_hash=VALUES(source_hash)', [recipeId, input.originalLanguage || 'en', language, JSON.stringify(content), sourceHash(current)]);
       }
+      else if (id) {
+        const [current] = await recipes([recipeId], connection);
+        if (current?.translation?.needsReview) await connection.execute("UPDATE recipe_translations SET source_hash='' WHERE recipe_id=?", [recipeId]);
+      }
     });
     return recipeId;
   }

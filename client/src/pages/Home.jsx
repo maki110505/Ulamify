@@ -15,9 +15,9 @@ export default function Home() {
   const [value, setValue] = useState('');
   const {setPantry, addIngredient} = usePantry();
   const navigate = useNavigate();
-  const recipes = useResource('/recipes?sort=recent');
+  const recipes = useResource('/recipe-summaries?sort=recent&pageSize=8&language=' + language);
   const ingredients = useResource('/ingredients');
-  const rows = (recipes.data || []).map(recipe => {const view = translatedRecipe(recipe, language); return {...view.recipe, contentLanguage: view.translated ? language : recipe.originalLanguage || ""};});
+  const rows = (recipes.data?.items || []).map(recipe => {const view = translatedRecipe(recipe, language); return {...view.recipe, contentLanguage: view.translated ? language : recipe.originalLanguage || ""};});
   const hero = rows.find(recipe => recipe.image) || rows[0];
   const photographed = rows.filter(recipe => recipe.image);
   const featured = [...(photographed.length ? photographed : rows)].sort((a, b) => a.cost - b.cost)[0];

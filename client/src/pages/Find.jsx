@@ -1,3 +1,5 @@
+import {RecipePagination} from '../components/RecipePagination';
+import {useEffect} from 'react';
 import { useRef, useState } from 'react';
 import {useText} from '../context/LanguageContext';
 import {interfaceWords} from '../lib/interfaceWords';
@@ -22,18 +24,29 @@ export default function Find() {
   const category = params.get('category') || '';
   const sort = params.get('sort') || 'match';
   const categories = useResource('/categories');
-  const query = new URLSearchParams({sort});
+  const page = params.get('page') || '1';
+  const pageHeading = useRef(null); const moveFocus = useRef(false);
+  const pantryKey = JSON.stringify(pantry);
+  const previousPantry = useRef(pantryKey);
+  useEffect(() => {
+    if (previousPantry.current === pantryKey) return;
+    previousPantry.current = pantryKey;
+    setParams(current => {const next = new URLSearchParams(current); next.delete('page'); return next;}, {replace: true});
+  }, [pantryKey, setParams]);
+  const query = new URLSearchParams({sort, page, language});
   if (pantry.length) query.set('ingredients', pantry.join(','));
   if (budget) query.set('maxCost', budget);
   if (time) query.set('maxTime', time);
   if (category) query.set('category', category);
-  const result = useResource(`/recipes?${query}`);
+  const result = useResource(`/recipe-summaries?${query}`);
   const searchLog = useSearchLog(pantry, aliasesReady && !result.loading && !result.error);
-  const count = result.data?.length || 0;
+  const count = result.data?.total || 0;
+  const rows = result.data?.items || [];
+  useEffect(() => {if (!result.loading && moveFocus.current) {pageHeading.current?.focus(); moveFocus.current = false;}}, [result.loading]);
   const resultTitle = t(result.loading ? "Finding your next ulam…" : result.error ? "Recipe matches" : count === 1 ? "{count} recipe to try" : "{count} recipes to try", {count});
   function filter(key, value) {
     setParams(current => {
-      const next = new URLSearchParams(current);
+      const next = new URLSearchParams(current); next.delete('page');
       if (value) next.set(key, value); else next.delete(key);
       return next;
     }, {replace: true});
@@ -82,16 +95,17 @@ export default function Find() {
         <p className="muted small">{w.quantities}</p>
       </aside>
       <section className="recipe-results" aria-labelledby="result-title">
-        <div className="results-heading"><h2 id="result-title">{resultTitle}</h2>
+        <div className="results-heading"><h2 id="result-title" ref={pageHeading} tabIndex={-1}>{resultTitle}</h2>
           <div className="sort-field"><label htmlFor="sort">{w.sort}</label><select id="sort" value={sort} onChange={e => filter('sort', e.target.value)}>
             <option value="match">{w.match}</option><option value="rating">{w.rated}</option><option value="time">{w.quick}</option><option value="cost">{w.lowCost}</option><option value="recent">{w.recent}</option>
           </select></div>
         </div>
         <p className="sr-only" role="status" aria-atomic="true">{!result.loading && !result.error ? resultTitle + (pantry.length ? t(" for your {count} pantry ingredients.", {count: pantry.length}) : '.') : ''}</p>
         <p className="small muted">{pantry.length ? t("Based on your {count} selected ingredients", {count: pantry.length}) : w.browseAll}</p>
-        {result.loading ? <Loading /> : result.error ? <ErrorState error={result.error} retry={result.reload} /> : result.data.length ?
-          <div className="recipe-list">{result.data.map(recipe => <RecipeRow key={recipe.id} recipe={recipe} />)}</div> :
+        {result.loading ? <Loading /> : result.error ? <ErrorState error={result.error} retry={result.reload} /> : rows.length ?
+          <div className="recipe-list">{rows.map(recipe => <RecipeRow key={recipe.id} recipe={recipe} />)}</div> :
           <Notice title={w.noResults} action={<Button onClick={() => {setParams({}); if (!budget && !time && !category) clear();}}>{w.widen}</Button>}>{w.noResultsHelp}</Notice>}
+        <RecipePagination data={result.data} onPage={page => {moveFocus.current = true; setParams(current => {const next = new URLSearchParams(current); next.set("page", String(page)); return next;});}} />
         {searchLog.error && <p className="small muted" role="status">{t('Search activity couldn’t be saved.')} <button className="text-button" onClick={searchLog.retry}>{t('Retry')}</button></p>}
         <div className="match-explainer"><h3 className="eyebrow">{w.meaning}</h3><p>{w.meaningHelp}</p></div>
       </section>

@@ -55,7 +55,7 @@ test('dashboard SQL ranks rated dishes, counts searches and applies price/time l
     assert.ok(data.picks.some(r => r.id === recipes[1]));
     assert.ok(!data.picks.some(r => r.id === recipes[2]));
     assert.ok(data.picks.every(r => r.cost <= 20 && r.time <= 20));
-    assert.ok(data.picks.every(r => r.author.displayName && Array.isArray(r.ingredients) && Array.isArray(r.steps)));
+    assert.ok(data.picks.every(r => r.author.displayName && r.summary && !('steps' in r) && !('reviews' in r)));
     assert.deepEqual(data.filters, {maxCost: 20, maxTime: 20});
     for (let i = 1; i < data.recent.length; i++) assert.ok(data.recent[i - 1].createdAt >= data.recent[i].createdAt);
     for (let i = 1; i < data.ingredients.length; i++) assert.ok(data.ingredients[i - 1].count >= data.ingredients[i].count);

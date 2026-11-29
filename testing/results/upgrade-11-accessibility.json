@@ -1,0 +1,849 @@
+{
+  "browser": "158.0.4370.45",
+  "axe": "4.14.1",
+  "conditions": "Local production build; Edge; reduced motion; 1440x900 and 320x900; English and Filipino. CSS injection bypasses CSP only in the audit context.",
+  "criteria": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "scans": [
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "targets": [
+            [
+              ".hero-wordmark"
+            ],
+            [
+              ".eyebrow[lang=\"fil\"]"
+            ],
+            [
+              "#home-title"
+            ],
+            [
+              "p:nth-child(4)"
+            ],
+            [
+              ".hero-caption > .eyebrow"
+            ],
+            [
+              "a[href$=\"tortang-talong\"][lang=\"\"][data-discover=\"true\"]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/browse",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/find",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/community",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/recipes/:recipe",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/recipes/:recipe/cook",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/login",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/register",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/forgot-password",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/reset-password",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/admin/login",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/shopping-list",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/saved",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/saved:create-dialog",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/my-recipes",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/share",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/share:upload-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/cooks/:cook",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/admin",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "targets": [
+            [
+              ".hero-wordmark"
+            ],
+            [
+              ".eyebrow[lang=\"fil\"]"
+            ],
+            [
+              "#home-title"
+            ],
+            [
+              "p:nth-child(4)"
+            ],
+            [
+              ".hero-caption > .eyebrow"
+            ],
+            [
+              "a[href$=\"tortang-talong\"][lang=\"\"][data-discover=\"true\"]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/browse",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/find",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/community",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/recipes/:recipe",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/recipes/:recipe/cook",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/login",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/register",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/forgot-password",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/reset-password",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/admin/login",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/shopping-list",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/saved",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/saved:create-dialog",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/my-recipes",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/share",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/share:upload-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/cooks/:cook",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/admin",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "targets": [
+            [
+              ".hero-wordmark"
+            ],
+            [
+              ".eyebrow[lang=\"fil\"]"
+            ],
+            [
+              "#home-title"
+            ],
+            [
+              "p:nth-child(4)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/browse",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/find",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/community",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/recipes/:recipe",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/recipes/:recipe/cook",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/login",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/register",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/forgot-password",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/reset-password",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/admin/login",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/shopping-list",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/saved",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/saved:create-dialog",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/my-recipes",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/share",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/share:upload-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/cooks/:cook",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/admin",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "color-contrast",
+          "targets": [
+            [
+              ".hero-wordmark"
+            ],
+            [
+              ".eyebrow[lang=\"fil\"]"
+            ],
+            [
+              "#home-title"
+            ],
+            [
+              "p:nth-child(4)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/browse",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/find",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/community",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/recipes/:recipe",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/recipes/:recipe/cook",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/login",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/register",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/forgot-password",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/reset-password",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/admin/login",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/shopping-list",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/saved",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/saved:create-dialog",
+      "violations": [],
+      "incomplete": [
+        {
+          "id": "label-content-name-mismatch",
+          "targets": [
+            [
+              ".icon-button"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/my-recipes",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/share",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/share:upload-error",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/cooks/:cook",
+      "violations": [],
+      "incomplete": []
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/admin",
+      "violations": [],
+      "incomplete": []
+    }
+  ],
+  "modes": [
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/browse",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/find",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/shopping-list",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/share",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "en",
+      "route": "/admin",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/browse",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/find",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/shopping-list",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/share",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 1440,
+      "language": "fil",
+      "route": "/admin",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/browse",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/find",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/shopping-list",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/share",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "en",
+      "route": "/admin",
+      "syntheticText200Overflow": true,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/browse",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/find",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/shopping-list",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/share",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    },
+    {
+      "width": 320,
+      "language": "fil",
+      "route": "/admin",
+      "syntheticText200Overflow": false,
+      "forcedColorsFocusedOutline": true
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Automated axe checks are partial, not a WCAG conformance evaluation.",
+    "No human screen reader, native browser zoom, physical device, or participant usability session performed. Synthetic font scaling and forced-colors emulation do not replace these."
+  ]
+}

@@ -2,8 +2,13 @@
   "name": "ulamify",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["client", "server"],
-  "engines": {"node": ">=22.12.0"},
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "concurrently -k -n server,client,mail -c green,cyan,yellow \"npm run dev -w server\" \"npm run dev -w client\" \"npm run mail:dev -w server\"",
     "dev:client": "npm run dev -w client",
@@ -14,5 +19,9 @@
     "test:api": "npm run test:mysql -w server --",
     "test:e2e": "npm run build && playwright test"
   },
-  "devDependencies": {"concurrently": "^9.2.1", "@playwright/test": "^1.56.1"}
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.56.1",
+    "concurrently": "^9.2.1"
+  }
 }

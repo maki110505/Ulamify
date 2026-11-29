@@ -3,6 +3,7 @@ import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {usePantry} from '../context/AppContext';
 import {addMissingIngredients} from '../lib/shoppingList';
+import {api} from '../lib/api';
 import {Button} from './ui';
 import {useText} from '../context/LanguageContext';
 
@@ -17,7 +18,8 @@ export function ShoppingListButton({recipe, missing, label = 'Add missing to sho
     setBusy(true);
     setError('');
     try {
-      const result = await addMissingIngredients(recipe, missing, normalize);
+      const full = recipe.summary ? await api('/recipes/' + encodeURIComponent(recipe.id)) : recipe;
+      const result = await addMissingIngredients(full, missing, normalize);
       setMessage('Missing ingredients are in your shopping list.');
       setError(result.warning);
     } catch {

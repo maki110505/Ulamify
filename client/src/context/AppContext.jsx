@@ -69,7 +69,7 @@ export function AppProvider({children}) {
     const version = ++favoritesVersion.current;
     setShelf(current => ({...current, userId, loading: true, error: null}));
     try {
-      const rows = await api('/favorites');
+      const rows = await api('/favorite-ids');
       if (activeUserId.current === userId && version === favoritesVersion.current) setShelf({userId, rows, loading: false, error: null});
     } catch (error) {
       if (activeUserId.current === userId && version === favoritesVersion.current) setShelf(current => ({...current, userId, loading: false, error}));
@@ -81,7 +81,7 @@ export function AppProvider({children}) {
     const version = ++favoritesVersion.current;
     if (!userId) {setShelf({userId: null, rows: [], loading: false, error: null}); return;}
     setShelf({userId, rows: [], loading: true, error: null});
-    api('/favorites', {signal: controller.signal}).then(rows => {
+    api('/favorite-ids', {signal: controller.signal}).then(rows => {
       if (!controller.signal.aborted && version === favoritesVersion.current) setShelf({userId, rows, loading: false, error: null});
     }).catch(error => {
       if (!controller.signal.aborted && version === favoritesVersion.current) setShelf({userId, rows: [], loading: false, error});

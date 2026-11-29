@@ -20,6 +20,7 @@ The interface follows the project’s Figma design, using a warm paper backgroun
 - Browse search filters the list as the visitor types. Selecting a result opens its preview, then the full recipe.
 - Recipe filters for category, cost, cooking time, rating, and recency.
 - Member registration and login, profile editing, favorites, and own-recipe management.
+- New registrations have an optional five-screen cooking setup: goals, whole-recipe budget/time, categories, ingredients, and review. Private MySQL drafts support resuming later. Completing setup personalizes Find immediately; completed or skipped setup does not reopen on login. Existing members can use Cooking preferences from their menu or profile. See [onboarding-review.md](testing/onboarding-review.md) for behavior, migration, and verification.
 - Recipe create, edit, and delete with ownership checks. Saving a recipe with ingredients and steps uses a database transaction. Recipe drafts are saved in browser storage.
 - Reviews with one review per cook per recipe. Authors can edit or delete their own reviews.
 - The Trusted badge requires five reviews and an unrounded average of at least 4.0.
@@ -43,6 +44,7 @@ The interface follows the project’s Figma design, using a warm paper backgroun
 - The seed contains 15 Filipino recipes with ingredients, estimated cost, cooking time, categories, and instructions. Some added recipes use a temporary app-icon image fallback.
 - Attribution-only sample cooks have no login credentials.
 - Pantry selections and recipe drafts use browser local storage. Search activity is stored in MySQL.
+- Saved cooking preferences and unfinished setup progress use the private `user_preferences` table. The account-tagged working pantry remains a browser convenience; it is cleared on logout. Run `npm.cmd run db:preferences -w server` on a new database after applying the base schema and other migrations.
 - Recipe photos support authenticated uploads and existing bundled images. Processed uploads persist in MySQL and responsive variants are delivered to the client.
 
 ## Technology and folder structure

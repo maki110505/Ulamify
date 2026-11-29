@@ -27,6 +27,7 @@ export function createRecipeList(store) {
       if (filters.maxCost !== undefined) filter('r.total_cost_php <= ?', filters.maxCost);
       if (filters.maxTime !== undefined) filter('r.cooking_minutes <= ?', filters.maxTime);
       if (filters.category) filter('r.category = ?', filters.category);
+      else if (filters.categories?.length) filter(`r.category IN (${filters.categories.map(() => '?').join(',')})`, ...filters.categories);
       if (filters.authorId) filter('r.author_id = ?', filters.authorId);
       if (filters.ids) filter(filters.ids.length ? `r.id IN (${filters.ids.map(() => '?').join(',')})` : 'FALSE', ...filters.ids);
       if (filters.scope === 'mine') filter('r.author_id = ?', userId);

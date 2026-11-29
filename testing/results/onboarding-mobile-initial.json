@@ -1,0 +1,19 @@
+{
+  "project": "mobile",
+  "browser": "Chrome",
+  "browserVersion": "158.0.8127.88",
+  "command": "E2E_BROWSER=chrome npx.cmd playwright test --project=mobile --workers=1",
+  "stats": {
+    "startTime": "2026-11-29T18:23:45.111Z",
+    "duration": 356950.718,
+    "expected": 42,
+    "skipped": 0,
+    "unexpected": 7,
+    "flaky": 0
+  },
+  "issues": [
+    "Six full-page screenshot captures failed at the emulated phone device pixel ratio.",
+    "Moderation report selection timed out; investigating separately."
+  ],
+  "onboarding": "All three onboarding tests passed."
+}

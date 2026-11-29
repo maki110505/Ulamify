@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {recipePage} from './recipe-page';
+import {recipePage, unconfiguredPreferences} from './recipe-page';
 
 const dishes = Array.from({length: 27}, (_, index) => ({
   id: 'page-dish-' + index, title: 'Paging dish ' + String(index + 1).padStart(2, '0'),
@@ -17,6 +17,7 @@ async function fixture(page, member = false) {
     const path = new URL(route.request().url()).pathname.slice(4);
     let data;
     if (path === '/auth/me') data = member ? {id: 'page-cook', displayName: 'Paging cook', role: 'user'} : null;
+    else if (path === '/my/preferences') data = unconfiguredPreferences;
     else if (path === '/ingredients/aliases') data = {chicken: 'chicken', garlic: 'garlic'};
     else if (path === '/ingredients') data = ['chicken', 'garlic'];
     else if (path === '/categories') data = ['Chicken'];

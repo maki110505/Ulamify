@@ -1,4 +1,4 @@
-import {recipePage} from './recipe-page';
+import {recipePage, unconfiguredPreferences} from './recipe-page';
 import {test, expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -57,7 +57,7 @@ test('members organize saved recipes, rename and delete collections, and keep fa
     await page.reload();
     await expect(page.getByRole('heading', {name: 'Weeknight dinners', exact: true})).toBeVisible();
     await expect(page.getByRole('heading', {name: 'Shelf dish one', exact: true})).toBeVisible();
-    await page.screenshot({path: 'test-results/saved-collections-' + testInfo.project.name + '.png', fullPage: true});
+    await page.screenshot({scale: 'css', path: 'test-results/saved-collections-' + testInfo.project.name + '.png', fullPage: true});
     await page.setViewportSize({width: 320, height: 800});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole('button', {name: 'Delete collection', exact: true}).click();
@@ -92,6 +92,7 @@ test('collection failure preserves saved recipes, supports retry, and private na
   test.setTimeout(90000);
   await waitForApiQuota(page); let member = true; let failed = true;
   const id = randomUUID();
+  await page.route('**/api/my/preferences', route => route.fulfill({json: {success: true, data: unconfiguredPreferences}}));
   await page.route('**/api/auth/me', route => route.fulfill({json: {success: true, data: member ? {id: 'member', displayName: 'Member', role: 'user'} : null}}));
   await page.route('**/api/favorite-ids', route => route.fulfill({json: {success: true, data: []}}));
   await page.route('**/api/recipe-summaries?*', route => route.fulfill({json: {success: true, data: recipePage(route, [])}}));
@@ -109,6 +110,7 @@ test('collection failure preserves saved recipes, supports retry, and private na
 test('a late collection save cannot change the page after the member session ends', async ({page}) => {
   test.setTimeout(90000); await waitForApiQuota(page);
   let member = true; let release; const gate = new Promise(resolve => {release = resolve;});
+  await page.route('**/api/my/preferences', route => route.fulfill({json: {success: true, data: unconfiguredPreferences}}));
   await page.route('**/api/auth/me', route => route.fulfill({json: {success: true, data: member ? {id: 'member', displayName: 'Member', role: 'user'} : null}}));
   await page.route('**/api/favorite-ids', route => route.fulfill({json: {success: true, data: []}}));
   await page.route('**/api/recipe-summaries?*', route => route.fulfill({json: {success: true, data: recipePage(route, [])}}));

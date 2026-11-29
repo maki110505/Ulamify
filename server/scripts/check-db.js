@@ -71,6 +71,7 @@ try {
   try {
     await verifyConnection();
     const migrations = {
+      preferences: {check: 'SELECT user_id,status,revision,draft,preferences FROM user_preferences LIMIT 0', ready: 'Cooking preferences ready.'},
       translations: {check: 'SELECT recipe_id,original_language,translated_language,content,source_hash FROM recipe_translations LIMIT 0', ready: 'Recipe translations ready.'},
       recovery: {check: 'SELECT u.auth_version,r.token_hash,r.destination,r.expires_at FROM users u LEFT JOIN password_resets r ON r.user_id=u.id LIMIT 0', ready: 'Password recovery storage ready.'},
       'saved-collections': {check: 'SELECT c.id,c.name,m.recipe_id FROM saved_collections c LEFT JOIN saved_collection_recipes m ON m.collection_id=c.id AND m.user_id=c.user_id LIMIT 0', ready: 'Saved recipe collections ready.'},

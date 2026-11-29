@@ -18,6 +18,7 @@
     "db:translations": "node scripts/check-db.js --translations",
     "db:ingredient-labels": "node scripts/sync-ingredient-labels.js",
     "db:summary-cache": "node scripts/prepare-recipe-summaries.js",
+    "db:preferences": "node scripts/check-db.js --preferences",
     "mail:setup": "node scripts/setup-mail.js",
     "mail:dev": "node scripts/mail-dev.js",
     "media:prune": "node scripts/prune-media.js",

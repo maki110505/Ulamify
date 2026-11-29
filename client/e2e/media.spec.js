@@ -60,7 +60,7 @@ test('members upload, draft, publish, replace and remove real recipe photos', as
     await expect(page).toHaveURL(new RegExp('/recipes/' + recipeId + '$'));
     const updated = (await (await page.request.get('/api/recipes/' + recipeId)).json()).data;
     expect(updated.image).not.toBe(originalImage);
-    await page.screenshot({path: 'test-results/media-' + testInfo.project.name + '.png', fullPage: true});
+    await page.screenshot({scale: 'css', path: 'test-results/media-' + testInfo.project.name + '.png', fullPage: true});
     await page.goto('/recipes/' + recipeId + '/edit');
     await page.getByRole('button', {name: 'Remove photo', exact: true}).click();
     await expect(page.locator('.photo-editor')).toContainText('No photo yet');

@@ -8,6 +8,12 @@ export const normalize = (input, aliases = {}) => {
   return Object.hasOwn(aliases, value) ? aliases[value] : value;
 };
 export const examplePantry = ['chicken', 'garlic', 'soy sauce', 'vinegar', 'bay leaves', 'pepper'];
+function storedPantry() {
+  try {
+    const value = JSON.parse(localStorage.getItem('ulamify.pantry') || '[]');
+    return {owner: localStorage.getItem('ulamify.pantry.owner') || '', names: Array.isArray(value) ? [...new Set(value.filter(v => typeof v === 'string' && v.length <= 100).map(v => normalize(v)))].slice(0, 50) : []};
+  } catch {return {owner: '', names: []};}
+}
 
 export function AppProvider({children}) {
   const navigate = useNavigate();
@@ -18,16 +24,14 @@ export function AppProvider({children}) {
   const sessionRequest = useRef(0);
   const activeUserId = useRef(null);
   const favoritesVersion = useRef(0);
+  const preferencesVersion = useRef(0);
+  const appliedPreferences = useRef(null);
+  const [preferenceState, setPreferenceState] = useState({userId: null, data: null, loading: false, error: null});
   const [shelf, setShelf] = useState({userId: null, rows: [], loading: false, error: null});
   const [ingredientAliases, setIngredientAliases] = useState({});
   const [aliasesReady, setAliasesReady] = useState(false);
   const canonical = useCallback(value => normalize(value, ingredientAliases), [ingredientAliases]);
-  const [pantry, setPantryState] = useState(() => {
-    try {
-      const value = JSON.parse(localStorage.getItem('ulamify.pantry') || '[]');
-      return Array.isArray(value) ? [...new Set(value.filter(v => typeof v === 'string' && v.length <= 100).map(v => normalize(v)))].slice(0, 50) : [];
-    } catch {return [];}
-  });
+  const [pantry, setPantryState] = useState(() => {const saved = storedPantry(); return saved.owner ? [] : saved.names;});
   const setPantry = useCallback(value => setPantryState(current => {
     const next = typeof value === 'function' ? value(current) : value;
     return [...new Set(next.filter(v => typeof v === 'string').map(canonical).filter(v => v && v.length <= 100))].slice(0, 50);
@@ -51,7 +55,6 @@ export function AppProvider({children}) {
       window.removeEventListener('ulamify:unauthorized', refreshSession);
     };
   }, [refreshSession]);
-  useEffect(() => {try {localStorage.setItem('ulamify.pantry', JSON.stringify(pantry));} catch {/* Pantry works without storage. */}}, [pantry]);
   useEffect(() => {
     const controller = new AbortController();
     api('/ingredients/aliases', {signal: controller.signal}).then(dictionary => {
@@ -64,6 +67,56 @@ export function AppProvider({children}) {
   }, []);
   const userId = user?.id;
   activeUserId.current = userId;
+  const refreshPreferences = useCallback(async () => {
+    if (!userId || activeUserId.current !== userId) return;
+    const version = ++preferencesVersion.current;
+    setPreferenceState(current => ({...current, userId, loading: true, error: null}));
+    try {
+      const data = await api('/my/preferences');
+      if (activeUserId.current === userId && version === preferencesVersion.current) setPreferenceState({userId, data, loading: false, error: null});
+      return data;
+    } catch (error) {
+      if (activeUserId.current === userId && version === preferencesVersion.current) setPreferenceState({userId, data: null, loading: false, error});
+      throw error;
+    }
+  }, [userId]);
+  useEffect(() => {
+    const controller = new AbortController(); const version = ++preferencesVersion.current;
+    if (appliedPreferences.current && appliedPreferences.current !== userId) {setPantryState([]); appliedPreferences.current = null;}
+    if (!userId) {setPreferenceState({userId: null, data: null, loading: false, error: null}); return;}
+    setPreferenceState({userId, data: null, loading: true, error: null});
+    api('/my/preferences', {signal: controller.signal}).then(data => {
+      if (controller.signal.aborted || version !== preferencesVersion.current) return;
+      setPreferenceState({userId, data, loading: false, error: null});
+      if (data.status === 'completed') {
+        const saved = storedPantry();
+        setPantryState(saved.owner === userId ? saved.names : data.preferences.pantry);
+        appliedPreferences.current = userId;
+      }
+    }).catch(error => {if (!controller.signal.aborted && version === preferencesVersion.current) setPreferenceState({userId, data: null, loading: false, error});});
+    return () => controller.abort();
+  }, [userId]);
+  const preferences = preferenceState.userId === userId ? preferenceState.data : null;
+  const preferencesLoading = Boolean(userId) && (preferenceState.userId !== userId || preferenceState.loading);
+  useEffect(() => {
+    // Do not reveal or overwrite an account's working pantry until its session is checked.
+    if (!ready || preferencesLoading || authError) return;
+    try {
+      localStorage.setItem('ulamify.pantry', JSON.stringify(pantry));
+      if (userId && appliedPreferences.current === userId) localStorage.setItem('ulamify.pantry.owner', userId);
+      else localStorage.removeItem('ulamify.pantry.owner');
+    } catch {/* The working pantry remains usable without browser storage. */}
+  }, [pantry, ready, preferencesLoading, userId, authError]);
+  const savePreferences = useCallback(async values => {
+    const account = userId;
+    if (!account || activeUserId.current !== account) throw new Error('Log in to continue.');
+    const version = ++preferencesVersion.current;
+    const data = await send('/my/preferences', 'PUT', values);
+    if (activeUserId.current !== account) throw new Error('Log in to continue.');
+    if (version === preferencesVersion.current) setPreferenceState({userId: account, data, loading: false, error: null});
+    if (values.action === 'complete') {setPantryState(data.preferences.pantry); appliedPreferences.current = account;}
+    return data;
+  }, [userId]);
   const refreshFavorites = useCallback(async () => {
     if (!userId || activeUserId.current !== userId) return;
     const version = ++favoritesVersion.current;
@@ -127,6 +180,7 @@ export function AppProvider({children}) {
     if (ingredient && ingredient.length <= 100) setPantry(current => current.includes(ingredient) ? current : [...current, ingredient].slice(0, 50));
   };
   return <AuthContext.Provider value={{user, ready, authError, refreshSession, authenticate, updateProfile, logout,
+    preferences, preferencesLoading, preferencesError: preferenceState.userId === userId ? preferenceState.error : null, refreshPreferences, savePreferences,
     favorites, favoritesLoading, favoritesError, toggleFavorite, refreshFavorites}}>
     <PantryContext.Provider value={{pantry, setPantry, addIngredient, normalize: canonical, aliasesReady,
       removeIngredient: value => setPantry(current => current.filter(i => i !== value))}}>{children}</PantryContext.Provider>

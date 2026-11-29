@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AppContext';
 import {useLanguage} from '../context/LanguageContext';
 import { Button, Form, FormError, InputField, Modal } from './ui';
+import {setupWords} from '../lib/setupLanguage';
 
 export function ProfileEditor({cook, onSaved}) {
   const {user, updateProfile} = useAuth();
@@ -24,6 +25,7 @@ export function ProfileEditor({cook, onSaved}) {
   }
   return <>
     <Button variant="secondary" onClick={() => {setError(null); setOpen(true);}}>{translateUi("Edit profile", language)}</Button>
+    <Button to="/preferences" variant="ghost">{setupWords[language].settings}</Button>
     {open && <Modal title={translateUi("Edit your profile", language)} onClose={close}><Form error={error} onError={setError} className="stack-form" onSubmit={submit}>
       <InputField label={translateUi("Display name", language)} name="displayName" defaultValue={cook.displayName} minLength={2} maxLength={60} required disabled={busy} />
       <InputField label={translateUi("Location", language)} name="location" defaultValue={cook.location} maxLength={100} disabled={busy} />

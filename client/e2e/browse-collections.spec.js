@@ -41,7 +41,8 @@ test('Browse collections, preview return, clearing and browser history work toge
   expect((await response.json()).data.every(recipe => recipe.cost <= 150)).toBe(true);
   const invalid = await page.request.get('/api/recipes?collection=unknown');
   expect(invalid.status()).toBe(400);
-  await page.screenshot({path: 'test-results/browse-phase4-' + test.info().project.name + '.png', fullPage: true});
+  // Keep long phone captures within the browser's bitmap limits at high device pixel ratios.
+  await page.screenshot({scale: 'css', path: 'test-results/browse-phase4-' + test.info().project.name + '.png', fullPage: true});
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

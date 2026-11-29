@@ -227,10 +227,13 @@ export function createMysqlStore(pool) {
     createReview, updateReview, deleteReview,
     userById: id => userBy('id', id),
     userByEmail: email => userBy('email', email),
-    async createUser(input, passwordHash) {
+    async createUser(input, passwordHash, {onboarding = false} = {}) {
       const id = randomUUID();
-      await pool.execute('INSERT INTO users(id,username,display_name,email,password_hash) VALUES(?,?,?,?,?)',
-        [id, input.username, input.displayName, input.email, passwordHash]);
+      await transaction(async connection => {
+        await connection.execute('INSERT INTO users(id,username,display_name,email,password_hash) VALUES(?,?,?,?,?)',
+          [id, input.username, input.displayName, input.email, passwordHash]);
+        if (onboarding) await connection.execute("INSERT INTO user_preferences(user_id,onboarding_eligible,draft,preferences) VALUES(?,TRUE,JSON_OBJECT(),JSON_OBJECT())", [id]);
+      });
       return userBy('id', id);
     },
   };

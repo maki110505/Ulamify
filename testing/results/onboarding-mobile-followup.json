@@ -1,0 +1,16 @@
+{
+  "project": "mobile",
+  "browser": "Chrome",
+  "browserVersion": "158.0.8127.88",
+  "command": "E2E_BROWSER=chrome npx.cmd playwright test --project=mobile --workers=1 --last-failed",
+  "stats": {
+    "startTime": "2026-11-29T18:30:36.063Z",
+    "duration": 73998.167,
+    "expected": 7,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "previousRun": "onboarding-mobile-initial.json",
+  "coverage": "42 passed initially; all 7 remaining tests passed after CSS-pixel screenshot capture adjustments. No application code changes were needed for these reruns."
+}

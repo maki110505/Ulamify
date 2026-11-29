@@ -46,6 +46,10 @@ See [the phase 10 review](testing/upgrade-10-review.md) for behavior, verificati
 
 ## Paginated recipe discovery and loading
 
+New member signups now receive an optional five-screen cooking setup: goals, recipe budget/time, preferred categories, ingredients and review. MySQL stores private drafts separately from applied preferences. Completed choices personalize Find immediately; existing accounts are not automatically enrolled. Unfinished users can continue later, and members can edit Cooking preferences from their menu or own profile. Completing or skipping prevents automatic replay. See [the onboarding review](testing/onboarding-review.md) for persistence, behavior and tests. New databases need `npm.cmd run db:preferences -w server`; this local database has already been migrated and verified.
+
+On phone-sized screens (767 CSS pixels or narrower), Find, Browse, Community, Saved and Shopping List are available in a persistent bottom bar. Menu keeps language, account, sharing and applicable moderation controls. The bar reserves its measured height, including wrapped labels and phone safe-area padding, and is hidden when printing. Tablet/desktop navigation and the separate admin desk retain their existing navigation.
+
 Browse, Find, Home, Saved, My Recipes and profiles now use `GET /api/recipe-summaries`. It returns `{items, page, pageSize, total, totalPages}` inside the usual API envelope. Filters, matching, search and sorting run on the complete eligible database collection before pagination. Pages default to 12 recipes, with a maximum of 48. Full recipes load when opening a detail/preview or requesting ingredient quantities. Private scopes and saved collections require the member session. Favorite button state uses the authenticated `/api/favorite-ids` endpoint.
 
 Editor and admin code, along with several secondary routes, load separately from the initial visitor bundle. Express injects a responsive hero preload into the built home HTML and caches hashed assets. Home considers the latest eight recipes, including its low-cost feature selection. A separately hosted static frontend needs equivalent preload integration at deployment.

@@ -1,0 +1,14 @@
+{
+  "project": "desktop",
+  "browser": "Chrome",
+  "browserVersion": "158.0.8127.88",
+  "command": "E2E_BROWSER=chrome npx.cmd playwright test --project=desktop --workers=1",
+  "stats": {
+    "startTime": "2026-11-29T15:10:26.426Z",
+    "duration": 314389.216,
+    "expected": 49,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

@@ -34,7 +34,7 @@ test('pantry matching, filtering, recipe details and all cooking steps', async (
   await page.getByLabel('Maximum cooking time').selectOption('');
   await page.getByLabel('Sort:').selectOption('match');
   await expect(page.locator('.recipe-row').first()).toContainText('100%');
-  await page.screenshot({path: `test-results/${testInfo.project.name}-finder.png`, fullPage: true});
+  await page.screenshot({scale: 'css', path: `test-results/${testInfo.project.name}-finder.png`, fullPage: true});
   await page.getByRole('button', {name: 'Remove bay leaves'}).click();
   await expect(page.locator('.recipe-row').first()).toContainText('83%');
   await expect(page.locator('.recipe-row').first()).toContainText('5 of 6 ingredients matched');
@@ -47,7 +47,7 @@ test('pantry matching, filtering, recipe details and all cooking steps', async (
   await page.locator('.recipe-row').first().getByRole('link', {name: 'Chicken adobo', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Chicken adobo', exact: true})).toBeVisible();
   await expect(page.locator('.recipe-cover')).toBeVisible();
-  await page.screenshot({path: `test-results/${testInfo.project.name}-recipe.png`, fullPage: true});
+  await page.screenshot({scale: 'css', path: `test-results/${testInfo.project.name}-recipe.png`, fullPage: true});
   await page.locator('.ingredient-checklist input').first().check();
   await page.getByRole('link', {name: 'Start cooking →'}).click();
   await expect(page.getByRole('heading', {name: 'Marinate the chicken'})).toBeVisible();
@@ -61,7 +61,7 @@ test('pantry matching, filtering, recipe details and all cooking steps', async (
   await page.evaluate(() => document.fonts.ready);
   expect(await page.locator('main img').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({path: `test-results/${testInfo.project.name}-home.png`, fullPage: true});
+  await page.screenshot({scale: 'css', path: `test-results/${testInfo.project.name}-home.png`, fullPage: true});
 });
 
 test('a real account can publish, save, edit and delete its own recipe', async ({page}, testInfo) => {
@@ -74,7 +74,9 @@ test('a real account can publish, save, edit and delete its own recipe', async (
     await page.getByLabel('Password', {exact: true}).fill('a very memorable kitchen password');
     await page.getByLabel('Confirm password').fill('a very memorable kitchen password');
     await page.getByRole('button', {name: 'Create my account →'}).click();
-    await expect(page).toHaveURL(/my-recipes/);
+    await expect(page).toHaveURL(/welcome/);
+    await page.getByRole('button', {name: 'Skip setup', exact: true}).click();
+    await expect(page).toHaveURL(/find/);
     await page.goto('/recipes/chicken-adobo');
     await page.getByRole('button', {name: 'Write a review', exact: true}).click();
     const note = 'Browser review ' + Date.now();

@@ -15,6 +15,7 @@ import { createMedia } from '../data/media.js';
 import { createSavedCollections } from '../data/saved-collections.js';
 import {createHash} from 'node:crypto';
 import {createRecipeList} from '../data/recipe-list.js';
+import {createPreferences} from '../data/preferences.js';
 import {createMailer} from '../services/mail.js';
 import {createPasswordRecovery, RECOVERY_MESSAGE} from '../services/password-recovery.js';
 
@@ -46,8 +47,11 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   api.recovery = recovery;
   const collectionLimit = rateLimit({windowMs: 900000, limit: 120, keyGenerator: req => req.user.id, standardHeaders: 'draft-8', legacyHeaders: false,
     message: {success: false, error: {message: 'Please wait before making more collection changes.'}}});
+  const preferenceLimit = rateLimit({windowMs: 900000, limit: 180, keyGenerator: req => req.user.id, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: {success: false, error: {message: 'Please wait before saving more cooking preferences.'}}});
   const dashboard = createDashboard(store);
   const recipeList = createRecipeList(store);
+  const preferences = createPreferences(store);
   const owner = requireOwner(async req => (await findRecipe(req.params.id)).authorId);
   const findRecipe = async id => {
     const row = (await store.recipes([id]))[0];
@@ -84,7 +88,7 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   });
   api.post('/auth/register', authLimit, async (req, res) => {
     const input = signupSchema.parse(req.body);
-    const user = await store.createUser(input, await bcrypt.hash(input.password, 12));
+    const user = await store.createUser(input, await bcrypt.hash(input.password, 12), {onboarding: true});
     await startSession(req, user);
     ok(res, publicUser(user), 201);
   });
@@ -134,6 +138,8 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
     const result = await recovery.reset(input.token, input.password, req.path.toLowerCase().startsWith('/admin/') ? 'admin' : 'member');
     ok(res, result);
   });
+  api.get('/my/preferences', signedIn, async (req, res) => ok(res, await preferences.get(req.user.id)));
+  api.put('/my/preferences', signedIn, preferenceLimit, async (req, res) => ok(res, await preferences.save(req.user.id, req.body)));
   api.get('/ingredients', async (req, res) => {
     const q = z.string().trim().max(100).parse(req.query.q || '').normalize('NFKC').toLowerCase();
     // LOCATE treats percent and underscore as literal user input.
@@ -175,7 +181,7 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   api.get('/collections', (req, res) => ok(res, recipeCollections.map(({id, label, description}) => ({id, label, description}))));
   api.get('/recipe-summaries', async (req, res, next) => {
     const filters = recipeFilters.extend({page: z.coerce.number().int().min(1).max(100000).default(1), pageSize: z.coerce.number().int().min(1).max(48).default(12),
-      language: z.enum(['en','fil']).default('en'), scope: z.enum(['public','mine','favorites']).default('public'), authorId: z.string().min(1).max(64).optional(), collectionId: z.uuid().optional()}).refine(value => !value.collectionId || value.scope === 'favorites', 'Choose saved collections from favorites.').parse(req.query);
+      language: z.enum(['en','fil']).default('en'), categories: z.string().max(2500).transform((value, context) => {try {return JSON.parse(value);} catch {context.addIssue({code: 'custom', message: 'Choose valid recipe categories.'}); return z.NEVER;}}).pipe(z.array(z.string().min(1).max(60)).max(10)).optional(), scope: z.enum(['public','mine','favorites']).default('public'), authorId: z.string().min(1).max(64).optional(), collectionId: z.uuid().optional()}).refine(value => !value.collectionId || value.scope === 'favorites', 'Choose saved collections from favorites.').parse(req.query);
     if (filters.scope !== 'public') return signedIn(req, res, error => error ? next(error) : recipeList(filters, req.user.id).then(data => ok(res, data)).catch(next));
     ok(res, await recipeList(filters));
   });

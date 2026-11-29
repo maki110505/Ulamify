@@ -1,4 +1,7 @@
 // Mock the public summary contract, including filtering before slicing.
+export const unconfiguredPreferences = {status: 'unconfigured', eligible: false, step: 1, revision: 0,
+  draft: {goals: [], maxCost: null, maxTime: null, categories: [], pantry: []},
+  preferences: {goals: [], maxCost: null, maxTime: null, categories: [], pantry: []}};
 export function recipePage(route, recipes) {
   const query = new URL(route.request().url()).searchParams;
   const q = (query.get('q') || '').normalize('NFKC').trim().toLowerCase();

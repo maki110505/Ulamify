@@ -5,7 +5,8 @@ import {useText} from '../context/LanguageContext';
 import {interfaceWords} from '../lib/interfaceWords';
 import {ingredientLabel} from '../lib/ingredientLabels';
 import { useSearchParams } from 'react-router-dom';
-import { usePantry, examplePantry } from '../context/AppContext';
+import { useAuth, usePantry, examplePantry } from '../context/AppContext';
+import {setupWords} from '../lib/setupLanguage';
 import { PantryInput } from '../components/PantryInput';
 import { RecipeRow } from '../components/RecipeRow';
 import { Button, Heading, Loading, ErrorState, Notice } from '../components/ui';
@@ -15,14 +16,17 @@ import { useSearchLog } from '../hooks/useSearchLog';
 export default function Find() {
   const {language, t} = useText(); const w = interfaceWords[language];
   const {pantry, setPantry, removeIngredient, aliasesReady} = usePantry();
+  const {preferences} = useAuth(); const setup = setupWords[language];
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const input = useRef(null);
-  const budget = params.get('maxCost') || '';
-  const time = params.get('maxTime') || '';
+  const personalized = preferences?.status === 'completed' && params.get('personalized') !== '0';
+  const saved = personalized ? preferences.preferences : null;
+  const budget = params.has('maxCost') ? params.get('maxCost') : String(saved?.maxCost ?? '');
+  const time = params.has('maxTime') ? params.get('maxTime') : String(saved?.maxTime ?? '');
   const category = params.get('category') || '';
-  const sort = params.get('sort') || 'match';
+  const sort = params.get('sort') || (!pantry.length && saved?.goals.includes('budget') ? 'cost' : !pantry.length && saved?.goals.includes('discover') ? 'recent' : 'match');
   const categories = useResource('/categories');
   const page = params.get('page') || '1';
   const pageHeading = useRef(null); const moveFocus = useRef(false);
@@ -31,13 +35,17 @@ export default function Find() {
   useEffect(() => {
     if (previousPantry.current === pantryKey) return;
     previousPantry.current = pantryKey;
-    setParams(current => {const next = new URLSearchParams(current); next.delete('page'); return next;}, {replace: true});
+    // A filter action can update the pantry and URL together. Read committed history,
+    // so resetting its page cannot overwrite that action with an older query string.
+    const next = new URLSearchParams(window.location.search);
+    if (next.has('page')) {next.delete('page'); setParams(next, {replace: true});}
   }, [pantryKey, setParams]);
   const query = new URLSearchParams({sort, page, language});
   if (pantry.length) query.set('ingredients', pantry.join(','));
   if (budget) query.set('maxCost', budget);
   if (time) query.set('maxTime', time);
   if (category) query.set('category', category);
+  if (!params.has('category') && saved?.categories.length) query.set('categories', JSON.stringify(saved.categories));
   const result = useResource(`/recipe-summaries?${query}`);
   const searchLog = useSearchLog(pantry, aliasesReady && !result.loading && !result.error);
   const count = result.data?.total || 0;
@@ -47,7 +55,7 @@ export default function Find() {
   function filter(key, value) {
     setParams(current => {
       const next = new URLSearchParams(current); next.delete('page');
-      if (value) next.set(key, value); else next.delete(key);
+      if (value || personalized) next.set(key, value); else next.delete(key);
       return next;
     }, {replace: true});
   }
@@ -63,6 +71,8 @@ export default function Find() {
   }
   return <div className="section finder-page">
     <Heading eyebrow={w.finderEyebrow} title={w.finderTitle} description={w.finderHelp} />
+    {personalized && <div className="preferences-summary"><strong>{setup.preferred}</strong>{!params.has('category') && saved.categories.length > 0 && <p className="small">{setup.preferredCategories}: {saved.categories.map(name => t(name)).join(', ')}</p>}<div className="row-actions"><Button to="/preferences" variant="ghost" className="text-button">{setup.change}</Button><Button variant="ghost" className="text-button" onClick={() => {setParams({personalized: '0'}); setPantry([]);}}>{setup.all}</Button>{saved.goals.includes('share') && <Button to="/share" variant="secondary">{setup.share}</Button>}</div></div>}
+    {!personalized && preferences?.status === 'completed' && <Button variant="ghost" className="text-button" onClick={() => {setPantry(preferences.preferences.pantry); setParams({});}}>{setup.apply}</Button>}
     <div className="pantry-workspace">
       <aside className="pantry-panel">
         <h2 className="eyebrow">{w.pantry} · {pantry.length}</h2>
@@ -90,7 +100,7 @@ export default function Find() {
           <div className="field"><label htmlFor="category">{w.category}</label><select id="category" value={category} onChange={e => filter('category', e.target.value)}>
             <option value="">{w.categories}</option>{[...new Set([...(categories.data || []), category].filter(Boolean))].map(value => <option key={value} value={value}>{t(value)}</option>)}
           </select>{categories.error && <button className="text-button small" onClick={categories.reload}>{w.retryCategories}</button>}</div>
-          {(budget || time || category) && <Button variant="ghost" className="text-button" onClick={() => setParams({...(sort !== 'match' ? {sort} : {})}, {replace: true})}>{w.reset}</Button>}
+          {(budget || time || category || saved?.categories.length) && <Button variant="ghost" className="text-button" onClick={() => setParams({personalized: '0', ...(sort !== 'match' ? {sort} : {})}, {replace: true})}>{w.reset}</Button>}
         </div>
         <p className="muted small">{w.quantities}</p>
       </aside>
@@ -104,7 +114,7 @@ export default function Find() {
         <p className="small muted">{pantry.length ? t("Based on your {count} selected ingredients", {count: pantry.length}) : w.browseAll}</p>
         {result.loading ? <Loading /> : result.error ? <ErrorState error={result.error} retry={result.reload} /> : rows.length ?
           <div className="recipe-list">{rows.map(recipe => <RecipeRow key={recipe.id} recipe={recipe} />)}</div> :
-          <Notice title={w.noResults} action={<Button onClick={() => {setParams({}); if (!budget && !time && !category) clear();}}>{w.widen}</Button>}>{w.noResultsHelp}</Notice>}
+          <Notice title={w.noResults} action={<Button onClick={() => {setParams({personalized: '0'}); if (!budget && !time && !category) clear();}}>{w.widen}</Button>}>{w.noResultsHelp}</Notice>}
         <RecipePagination data={result.data} onPage={page => {moveFocus.current = true; setParams(current => {const next = new URLSearchParams(current); next.set("page", String(page)); return next;});}} />
         {searchLog.error && <p className="small muted" role="status">{t('Search activity couldn’t be saved.')} <button className="text-button" onClick={searchLog.retry}>{t('Retry')}</button></p>}
         <div className="match-explainer"><h3 className="eyebrow">{w.meaning}</h3><p>{w.meaningHelp}</p></div>

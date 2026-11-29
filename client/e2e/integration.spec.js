@@ -1,4 +1,4 @@
-import {recipePage} from './recipe-page';
+import {recipePage, unconfiguredPreferences} from './recipe-page';
 import { test, expect } from '@playwright/test';
 import { waitForApiQuota } from './api-quota';
 
@@ -85,6 +85,7 @@ test('saved collection distinguishes loading, fetch errors, saved state and expi
   let favorites = [];
   await page.route("**/api/recipe-summaries?*", route => route.fulfill({json: {success: true, data: recipePage(route, favorites)}}));
   let failure = false;
+  await page.route('**/api/my/preferences', route => route.fulfill({json: {success: true, data: unconfiguredPreferences}}));
   await page.route('**/api/auth/me', route => route.fulfill({json: {success: true,
     data: signedIn ? {id: 'member', displayName: 'Member', role: 'user'} : null}}));
   await page.route('**/api/favorite-ids', async route => {
@@ -122,6 +123,7 @@ test('saved collection distinguishes loading, fetch errors, saved state and expi
 
 test('older and malformed browser drafts load safely and saved edits restore', async ({page}) => {
   const member = {id: 'member', displayName: 'Member', role: 'user'};
+  await page.route('**/api/my/preferences', route => route.fulfill({json: {success: true, data: unconfiguredPreferences}}));
   await page.route('**/api/auth/me', route => route.fulfill({json: {success: true, data: member}}));
   await page.route('**/api/favorite-ids', route => route.fulfill({json: {success: true, data: []}}));
   await page.route('**/api/recipes/api-only-dish', route => route.fulfill({json: {success: true, data: {...recipe, authorId: member.id}}}));
@@ -154,6 +156,7 @@ test('older and malformed browser drafts load safely and saved edits restore', a
 test('an older session lookup cannot undo a successful login', async ({page}) => {
   let release;
   const gate = new Promise(resolve => {release = resolve;});
+  await page.route('**/api/my/preferences', route => route.fulfill({json: {success: true, data: unconfiguredPreferences}}));
   await page.route('**/api/auth/me', async route => {await gate; await route.fulfill({json: {success: true, data: null}});});
   await page.route('**/api/auth/login', route => route.fulfill({json: {success: true, data: {id: 'member', displayName: 'Member', role: 'user'}}}));
   await page.route('**/api/favorite-ids', route => route.fulfill({json: {success: true, data: []}}));

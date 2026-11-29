@@ -1,0 +1,17 @@
+{
+  "scope": "Initial desktop candidate before final working-pantry refinement",
+  "channel": "msedge",
+  "stats": {
+    "startTime": "2026-11-29T15:02:37.734Z",
+    "duration": 350296.33300000004,
+    "expected": 46,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  },
+  "issues": [
+    "Screenshot capture failed after the functional pantry/cooking assertions",
+    "Browser/context closed during moderation",
+    "Load-event timeout on a saved-collection fixture"
+  ]
+}

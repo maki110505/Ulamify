@@ -1,4 +1,4 @@
-import {recipePage} from './recipe-page';
+import {recipePage, unconfiguredPreferences} from './recipe-page';
 import {test, expect} from '@playwright/test';
 
 const member = {id: 'phase10-member', username: 'phase10_member', displayName: 'Fixture cook', role: 'user', email: 'fixture@example.test'};
@@ -15,6 +15,7 @@ test.beforeEach(async ({page}) => {
     const url = new URL(route.request().url()); const path = url.pathname.slice(4);
     let data;
     if (path === '/auth/me') data = member;
+    else if (path === '/my/preferences') data = unconfiguredPreferences;
     else if (path === '/ingredients/aliases') data = {bawang: 'garlic', manok: 'chicken'};
     else if (path === '/ingredients') data = ['chicken', 'garlic'];
     else if (path === '/categories') data = ['Chicken'];
@@ -97,7 +98,7 @@ test('Filipino public and admin pages fit narrow screens and keep admin selectio
     await expect(page.locator('html')).toHaveAttribute('lang', 'fil');
     await expect(page.getByRole('heading', {level: 1})).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
-    if (path === '/share' || path === '/admin?view=reports&id=report-one') await page.screenshot({path: `test-results/phase10-${test.info().project.name}-${path === '/share' ? 'editor' : 'admin'}.png`, fullPage: true});
+    if (path === '/share' || path === '/admin?view=reports&id=report-one') await page.screenshot({scale: 'css', path: `test-results/phase10-${test.info().project.name}-${path === '/share' ? 'editor' : 'admin'}.png`, fullPage: true});
   }
   await expect(page.getByRole('region', {name: 'Ebidensya ng ulat'})).toContainText('Original report content.');
   await language(page, 'en');

@@ -1,5 +1,11 @@
 import {translateUi, filipinoMessages} from './messages.js';
 const messages = {
+  'Your setup changed in another tab. Reload it before saving.': 'Nagbago ang setup sa ibang tab. I-load muli ito bago mag-save.',
+  'This setup is already finished. You can edit your cooking preferences.': 'Tapos na ang setup. Maaari mong baguhin ang mga pinili mo sa pagluluto.',
+  'Some categories are no longer available. Refresh the choices.': 'Hindi na available ang ilang kategorya. I-load muli ang mga pagpipilian.',
+  'Choose ingredients from the suggestions.': 'Pumili ng sangkap mula sa mga mungkahi.',
+  'Choose valid recipe categories.': 'Pumili ng mga wastong kategorya ng recipe.',
+  'Please wait before saving more cooking preferences.': 'Maghintay bago mag-save ng iba pang mga pinili sa pagluluto.',
   'Choose saved collections from favorites.': 'Pumili ng mga koleksyon mula sa mga naka-save na recipe.',
   'Please check the following fields.': 'Pakisuri ang mga sumusunod na field.',
   'Please check the highlighted fields.': 'Pakisuri ang mga naka-highlight na field.',

@@ -14,11 +14,12 @@ export default function Account({register = false}) {
   const {language} = useLanguage(); const fil = language === 'fil';
   const {user, authenticate, ready} = useAuth(); const [params] = useSearchParams(); const navigate = useNavigate(); const [error, setError] = useState(null); const [busy, setBusy] = useState(false); const [visible, setVisible] = useState(false);
   const requested = params.get('next') || '/my-recipes'; const next = /^\/(?!\/)[^\\\u0000-\u001f]*$/.test(requested) ? requested : '/my-recipes';
-  if (ready && user) return <Navigate to={next} replace />;
+  const [signupStarted, setSignupStarted] = useState(false);
+  if (ready && user) return <Navigate to={register && signupStarted ? '/welcome' : next} replace />;
   async function submit(event) {
     event.preventDefault(); if (busy) return; setError(null); const values = Object.fromEntries(new FormData(event.currentTarget));
     if (register && values.password !== values.confirmPassword) {setError(Object.assign(new Error('Your passwords don’t match.'), {fields: [{path: 'confirmPassword', message: 'Enter the same password again.'}]})); return;}
-    setBusy(true); try {await authenticate(register ? 'register' : 'login', values); navigate(next, {replace: true});} catch (error) {setError(error);} finally {setBusy(false);}
+    setBusy(true); setSignupStarted(register); try {await authenticate(register ? 'register' : 'login', values); navigate(register ? '/welcome' : next, {replace: true});} catch (error) {setSignupStarted(false); setError(error);} finally {setBusy(false);}
   }
   return (
     <div className={register ? 'section' : 'section auth-layout'}>

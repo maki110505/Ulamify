@@ -54,6 +54,6 @@ test('long match lists expand and missing quantities stay associated with their 
   await page.keyboard.press('Escape');
   await expect(row.getByRole('button', {name: 'Check missing quantities'})).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({path: 'test-results/phase-2-' + test.info().project.name + '.png', fullPage: true});
+  await page.screenshot({scale: 'css', path: 'test-results/phase-2-' + test.info().project.name + '.png', fullPage: true});
 });
 

@@ -13,6 +13,7 @@ const destinations = [
   {to: '/browse', name: 'Browse', en: 'Browse', fil: 'Mga recipe', icon: 'M12 5v16M12 5C9 3 5 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-7-1-10 1Z'},
   {to: '/community', name: 'Community', en: 'Community', fil: 'Komunidad', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z'},
   {to: '/saved', name: 'Saved', en: 'Saved', fil: 'Naka-save', icon: 'M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z'},
+  {to: '/calendar', name: 'Meal calendar', en: 'Calendar', fil: 'Plano', icon: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 14h2M14 14h2M8 18h2'},
   {to: '/shopping-list', name: 'Shopping list', en: 'List', fil: 'Listahan', icon: 'm3 9 2 11h14l2-11H3ZM8 9l4-7 4 7M9 13v3M15 13v3'},
 ];
 

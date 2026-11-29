@@ -16,6 +16,7 @@ import { createSavedCollections } from '../data/saved-collections.js';
 import {createHash} from 'node:crypto';
 import {createRecipeList} from '../data/recipe-list.js';
 import {createPreferences} from '../data/preferences.js';
+import {createMealPlans} from '../data/meal-plans.js';
 import {createMailer} from '../services/mail.js';
 import {createPasswordRecovery, RECOVERY_MESSAGE} from '../services/password-recovery.js';
 
@@ -52,6 +53,9 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   const dashboard = createDashboard(store);
   const recipeList = createRecipeList(store);
   const preferences = createPreferences(store);
+  const mealPlans = createMealPlans(store);
+  const mealLimit = rateLimit({windowMs: 900000, limit: 120, keyGenerator: req => req.user.id, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: {success: false, error: {message: 'Please wait before making more meal calendar changes.'}}});
   const owner = requireOwner(async req => (await findRecipe(req.params.id)).authorId);
   const findRecipe = async id => {
     const row = (await store.recipes([id]))[0];
@@ -139,6 +143,10 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
     ok(res, result);
   });
   api.get('/my/preferences', signedIn, async (req, res) => ok(res, await preferences.get(req.user.id)));
+  api.get('/my/meal-plans', signedIn, async (req, res) => ok(res, await mealPlans.list(req.user.id, req.query)));
+  api.post('/my/meal-plans', signedIn, mealLimit, async (req, res) => ok(res, await mealPlans.create(req.user.id, req.body), 201));
+  api.patch('/my/meal-plans/:id', signedIn, mealLimit, async (req, res) => ok(res, await mealPlans.edit(req.user.id, z.uuid().parse(req.params.id), req.body)));
+  api.delete('/my/meal-plans/:id', signedIn, mealLimit, async (req, res) => ok(res, await mealPlans.remove(req.user.id, z.uuid().parse(req.params.id), req.body)));
   api.put('/my/preferences', signedIn, preferenceLimit, async (req, res) => ok(res, await preferences.save(req.user.id, req.body)));
   api.get('/ingredients', async (req, res) => {
     const q = z.string().trim().max(100).parse(req.query.q || '').normalize('NFKC').toLowerCase();

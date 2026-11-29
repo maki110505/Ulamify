@@ -9,6 +9,7 @@ import { RecipePhoto } from './RecipePhoto';
 import { money } from '../lib/api';
 import { Button, Modal, Loading, ErrorState } from './ui';
 import { ShoppingListButton } from './ShoppingListButton';
+import {ScheduleMealButton} from '../context/MealPlannerContext';
 import {useLanguage} from '../context/LanguageContext';
 import {translatedRecipe} from '../lib/recipeTranslation';
 import {ingredientLabel} from '../lib/ingredientLabels';
@@ -47,6 +48,7 @@ export function RecipeRow({recipe, mode = 'default', extraAction, onSavedChange}
       <p className="small muted">{recipe.time} min · {money(recipe.cost, language)} {translateUi("per recipe", language)} · {recipe.servings} {translateUi("servings", language)}</p>
       {mode === 'saved' && <SaveButton recipe={recipe} compact onChanged={onSavedChange} />}
       {extraAction}
+      <ScheduleMealButton recipe={recipe} />
     </div>
     <div className="recipe-match">
       {match ? <><strong>{match.matchPercentage}%</strong><p className="small">{match.matchedCount} {translateUi("of", language)} {match.totalIngredients} {translateUi("ingredients matched", language)}</p></> :

@@ -1,0 +1,24 @@
+{
+  "feature": "Private meal calendar",
+  "migration": "Applied by user and independently verified with application account",
+  "build": "passed",
+  "api": {
+    "failed": 0,
+    "passed": 25
+  },
+  "browser": {
+    "desktopNote": "15 passed initially; matching passed after verified interrupted fixture cleanup",
+    "desktopRegressionPassed": 16,
+    "remainingFailures": 0,
+    "finalCalendarChecksPassed": 4,
+    "mobileRegressionPassed": 16
+  },
+  "accessibility": "Keyboard date controls, native form labels, axe scans, English/Filipino and 320 CSS pixels with 200% text checked",
+  "pending": [
+    "Physical iPhone/Android and virtual keyboard",
+    "Native screen-reader speech",
+    "Fluent Filipino proofreading"
+  ],
+  "git": "No commit, push or merge",
+  "deployment": "Not performed"
+}

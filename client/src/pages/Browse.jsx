@@ -9,6 +9,7 @@ import {Link, useSearchParams} from 'react-router-dom';
 import {useResource} from '../hooks/useResource';
 import {Button, ErrorState, Heading, Loading, Notice} from '../components/ui';
 import {RecipePhoto} from '../components/RecipePhoto';
+import {ScheduleMealButton} from '../context/MealPlannerContext';
 import {money} from '../lib/api';
 
 export default function Browse() {
@@ -126,6 +127,7 @@ export default function Browse() {
         <p lang={selected.contentLanguage}>{selected.description}</p>
         {selected.note && <blockquote className="browse-note"><p className="eyebrow">{translateUi("A note from", language)} {selected.author.displayName}</p><p lang={selected.contentLanguage}>{selected.note}</p></blockquote>}
         <Button to={`/recipes/${selected.id}`}>{translateUi("Open recipe →", language)}</Button>
+        <ScheduleMealButton recipe={selected} />
         <button type="button" className="text-button small" onClick={backToResults}>{translateUi("Back to results", language)}</button>
       </article>}
     </div>}

@@ -19,6 +19,7 @@
     "db:ingredient-labels": "node scripts/sync-ingredient-labels.js",
     "db:summary-cache": "node scripts/prepare-recipe-summaries.js",
     "db:preferences": "node scripts/check-db.js --preferences",
+    "db:meal-plans": "node scripts/check-db.js --meal-plans",
     "mail:setup": "node scripts/setup-mail.js",
     "mail:dev": "node scripts/mail-dev.js",
     "media:prune": "node scripts/prune-media.js",

@@ -50,6 +50,68 @@
 }
 
 @layer components {
+  .meal-calendar-page { @apply gap-10; }
+  .meal-calendar { @apply flex min-w-0 flex-col gap-5 border-y border-line py-6; }
+  .meal-calendar-toolbar { @apply flex flex-wrap items-center justify-between gap-4; }
+  .meal-period { @apply flex min-w-0 flex-wrap items-center gap-2; }
+  .meal-period h2 { @apply text-2xl leading-normal; }
+  .meal-period .button { @apply min-h-11 px-3; }
+  .meal-view-toggle { @apply flex max-w-full min-w-0 flex-wrap rounded-[5px] border border-line p-1; }
+  .meal-calendar-toolbar > .row-actions { @apply max-w-full min-w-0; }
+  .meal-calendar-toolbar .meal-view-toggle .button { @apply min-h-11 whitespace-nowrap py-2 text-sm; min-width: max-content; flex: 1 0 auto; padding-inline: 12px; }
+  .meal-days { @apply grid grid-cols-7 gap-1; }
+  .meal-weekdays { @apply -mb-4 grid grid-cols-7 gap-1 text-center text-xs text-muted; }
+  .meal-day { @apply flex min-h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-[6px] border border-transparent px-1 py-3; }
+  .meal-day-weekday { @apply text-xs text-muted; }
+  .meal-day strong { @apply grid size-10 shrink-0 place-items-center rounded-full text-lg font-medium; }
+  .meal-day[aria-current="date"] strong { @apply ring-1 ring-ink ring-offset-2 ring-offset-paper; }
+  .meal-day[aria-pressed="true"] { @apply border-line bg-soft; }
+  .meal-day[aria-pressed="true"] strong { @apply bg-ink text-paper; }
+  .meal-day--outside:not([aria-pressed="true"]) { @apply text-muted; }
+  .meal-day-dots { @apply flex min-h-1.5 flex-wrap justify-center gap-1; }
+  .meal-day-dots i { @apply size-1.5 rounded-full bg-ink; }
+  .meal-days--month .meal-day { @apply min-h-16 gap-1 py-2; }
+  .meal-days--month .meal-day-weekday { @apply hidden; }
+  .meal-jump { @apply ml-auto w-full max-w-64; }
+  .meal-jump label { @apply text-xs; }
+  .meal-agenda { @apply flex min-w-0 flex-col gap-5; }
+  .meal-agenda-heading { @apply flex flex-wrap items-start justify-between gap-5; }
+  .meal-agenda-heading h2 { @apply mt-1 text-[clamp(1.65rem,3vw,2.25rem)] leading-tight; }
+  .meal-cost { @apply flex flex-col; }
+  .meal-cost strong { @apply font-display text-3xl; }
+  .meal-feedback { @apply flex flex-wrap items-center gap-3; }
+  .meal-feedback:has(p:empty):not(:has(button)) { @apply hidden; }
+  .meal-day-empty { @apply flex flex-col items-start gap-3 border-l-2 border-ink bg-soft p-6; }
+  .meal-day-empty h3 { @apply text-2xl; }
+  .meal-agenda-list { @apply border-t border-line; }
+  .meal-agenda-row { @apply grid min-w-0 grid-cols-[140px_minmax(0,1fr)_auto] items-center gap-5 border-b border-line py-6; }
+  .meal-agenda-row > h3 { @apply text-xl; }
+  .meal-agenda-dish { @apply flex min-w-0 items-center gap-4; }
+  .meal-thumbnail { @apply block size-[88px] shrink-0 overflow-hidden rounded-[5px]; }
+  .meal-thumbnail--small { @apply size-16; }
+  .meal-thumbnail > * { width: 100%; height: 100%; min-height: 0; }
+  .meal-thumbnail .recipe-photo-placeholder { @apply h-full min-h-0 w-full p-1 text-center text-xs leading-snug; }
+  .meal-thumbnail img { @apply h-full w-full object-cover; }
+  .meal-agenda-dish > div { @apply min-w-0; }
+  .meal-agenda-dish a { @apply font-display text-2xl leading-snug; }
+  .meal-row-actions { @apply flex flex-wrap items-center gap-x-5 gap-y-2; }
+  .meal-row-actions .button { @apply min-h-11; }
+  .meal-empty-slot { @apply col-span-2 flex min-h-14 min-w-0 flex-wrap items-center justify-between gap-3 rounded-[5px] border border-dashed border-line px-4 py-3 text-sm; }
+  .meal-empty-slot > span:last-child { @apply font-semibold; }
+  .meal-picker-dialog { @apply w-[min(94vw,680px)]; }
+  .meal-picker-form, .meal-recipe-picker { @apply flex min-w-0 flex-col gap-5; }
+  .meal-picker-fields { @apply grid grid-cols-2 items-start gap-4; }
+  .meal-chosen { @apply flex min-w-0 items-center gap-4 border-y border-line py-4; }
+  .meal-chosen > div { @apply min-w-0; }
+  .meal-slot-warning { @apply border-l-2 border-ink bg-soft p-3; }
+  .meal-picker-results { @apply flex flex-col border-t border-line; }
+  .meal-picker-results button { @apply flex min-h-20 w-full min-w-0 items-center gap-3 border-b border-line py-3 text-left; }
+  .meal-picker-results button > span:first-of-type { @apply min-w-0 flex-1; }
+  .meal-picker-results button > span:first-of-type > span { @apply block; }
+  .meal-picker-results button[aria-pressed="true"] { @apply bg-soft; }
+  .meal-confirmation { @apply fixed right-4 z-40 flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-x-4 gap-y-1 rounded-[5px] border border-line bg-paper px-5 py-3 shadow-lg; bottom: calc(var(--mobile-nav-height, 0px) + 1rem); }
+  .meal-confirmation a { @apply min-h-11 content-center text-sm underline underline-offset-4; }
+  .meal-confirmation .icon-button { @apply min-h-11 min-w-11; }
   .setup-layout { @apply min-h-dvh; }
   .setup-shell { @apply mx-auto w-full max-w-[1360px] px-6 pb-12 sm:px-10 lg:px-16; }
   .setup-masthead { @apply flex flex-wrap items-center gap-4 border-b border-line py-5 sm:gap-8; }
@@ -481,6 +543,9 @@
 }
 
 @media (max-width: 1023px) {
+  .meal-agenda-row { @apply grid-cols-[100px_minmax(0,1fr)]; }
+  .meal-row-actions { @apply col-start-2; }
+  .meal-empty-slot { @apply col-span-1; }
   .cooking-workspace { @apply grid-cols-1 gap-8; }
   .cooking-reference { @apply border-t border-l-0 border-line pt-6 pl-0; }
   .desktop-links, .desktop-actions { @apply hidden; }
@@ -508,6 +573,16 @@
 }
 
 @media (max-width: 767px) {
+  .meal-calendar-toolbar { @apply items-start; }
+  .meal-agenda-row { @apply grid-cols-1 gap-3; }
+  .meal-row-actions { @apply col-start-auto; }
+  .meal-thumbnail { @apply size-16; }
+  .meal-empty-slot { @apply col-span-1; }
+  .meal-picker-fields { @apply grid-cols-1; }
+  .meal-day strong { width: min(2.5rem, 100%); }
+  .meal-day { @apply min-h-20; }
+  .meal-period h2 { @apply text-xl; }
+  .meal-confirmation { @apply left-4 right-4; }
   .setup-choice { padding: 16px; gap: 12px; }
   .setup-choice-number { display: none; }
   .setup-choice > span:nth-of-type(2) { min-width: 0; }
@@ -517,7 +592,7 @@
   .mobile-links > .menu-primary-link { display: none; }
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     position: fixed;
     inset: auto 0 0;
     z-index: 30;
@@ -663,6 +738,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .meal-day, .meal-view-toggle .button { transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease; }
+  .meal-agenda-dish { animation: meal-arrive 160ms ease-out both; }
+  @keyframes meal-arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
   .setup-step { animation: setup-enter 180ms ease-out both; }
   .setup-choice, .setup-chip { transition: background-color 160ms ease, border-color 160ms ease; }
   @keyframes setup-enter { from {opacity: 0; transform: translateY(6px);} to {opacity: 1; transform: translateY(0);} }

@@ -18,9 +18,9 @@ test('mobile bottom links navigate, identify the current page, and keep secondar
   await page.goto('/find');
   const bar = page.locator('.mobile-bottom-nav');
   await expect(bar).toBeVisible();
-  await expect(bar.getByRole('link')).toHaveCount(5);
+  await expect(bar.getByRole('link')).toHaveCount(6);
   await expect(bar.locator('[aria-current="page"]')).toHaveAttribute('href', '/find');
-  for (const [path, label] of [['/browse', 'Browse'], ['/community', 'Community'], ['/saved', 'Saved'], ['/shopping-list', 'List']]) {
+  for (const [path, label] of [['/browse', 'Browse'], ['/community', 'Community'], ['/saved', 'Saved'], ['/calendar', 'Calendar'], ['/shopping-list', 'List']]) {
     await bar.getByRole('link', {name: new RegExp('^' + label)}).click();
     await expect(page).toHaveURL(new RegExp(path + '$'));
     await expect(bar.locator('[aria-current="page"]')).toHaveAttribute('href', path);
@@ -40,6 +40,7 @@ test('mobile bottom links navigate, identify the current page, and keep secondar
   await expect(bar).toHaveAccessibleName('Nabigasyon sa mobile');
   await expect(bar.getByText('Hanap', {exact: true})).toBeVisible();
   await expect(bar.getByText('Listahan', {exact: true})).toBeVisible();
+  await expect(bar.getByRole('link', {name: 'Plano — Kalendaryo ng pagkain'})).toBeVisible();
   await bar.getByRole('link', {name: /^Mga recipe/}).focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/browse$/);
@@ -87,7 +88,7 @@ test('desktop/tablet navigation and the separate admin desk retain their own nav
   await page.setViewportSize({width: 800, height: 900});
   await expect(page.locator('.mobile-bottom-nav')).toBeHidden();
   await page.getByRole('button', {name: 'Menu', exact: true}).click();
-  await expect(page.getByRole('dialog').locator('.menu-primary-link:visible')).toHaveCount(5);
+  await expect(page.getByRole('dialog').locator('.menu-primary-link:visible')).toHaveCount(6);
   await page.keyboard.press('Escape');
   await page.setViewportSize({width: 390, height: 844});
   await page.goto('/admin/login');

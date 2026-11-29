@@ -1,0 +1,11 @@
+{
+  "scope": "Desktop matching follow-up after interrupted fixture cleanup",
+  "stats": {
+    "startTime": "2026-11-29T19:40:59.685Z",
+    "duration": 6579.228,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

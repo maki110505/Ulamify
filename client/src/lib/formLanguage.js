@@ -1,5 +1,11 @@
 import {translateUi, filipinoMessages} from './messages.js';
 const messages = {
+  'Your meal calendar changed. Refresh it before trying again.': 'Nabago ang kalendaryo mo. I-load muli bago subukan ulit.',
+  'This planned dish could not be found.': 'Hindi makita ang nakaplanong ulam na ito.',
+  'This meal slot already has a dish. Edit that dish to replace it.': 'May ulam na sa oras na ito. Baguhin ang nakaplanong ulam para palitan ito.',
+  'Choose a valid calendar date between 2000 and 2100.': 'Pumili ng wastong petsa mula 2000 hanggang 2100.',
+  'Choose a calendar range of up to 42 days.': 'Pumili ng saklaw na hanggang 42 araw.',
+  'Please wait before making more meal calendar changes.': 'Maghintay bago gumawa ng iba pang pagbabago sa kalendaryo.',
   'Your setup changed in another tab. Reload it before saving.': 'Nagbago ang setup sa ibang tab. I-load muli ito bago mag-save.',
   'This setup is already finished. You can edit your cooking preferences.': 'Tapos na ang setup. Maaari mong baguhin ang mga pinili mo sa pagluluto.',
   'Some categories are no longer available. Refresh the choices.': 'Hindi na available ang ilang kategorya. I-load muli ang mga pagpipilian.',

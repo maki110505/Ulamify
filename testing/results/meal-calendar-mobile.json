@@ -1,0 +1,11 @@
+{
+  "scope": "Mobile calendar, navigation, recipe and onboarding regressions",
+  "stats": {
+    "startTime": "2026-11-29T19:41:58.237Z",
+    "duration": 127827.71399999999,
+    "expected": 16,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

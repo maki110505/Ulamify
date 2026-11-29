@@ -1,6 +1,7 @@
 import {interfaceCatalog} from './interfaceCatalog.js';
 // English is the stable message key and fallback. User content is never sent through this dictionary.
 export const filipinoMessages = {
+  'Meal calendar': 'Kalendaryo ng pagkain',
   'Step {step} of {count}': 'Hakbang {step} sa {count}', 'Setup progress': 'Progreso ng setup',
   'Set up your kitchen': 'I-set up ang kusina mo', 'Cooking preferences': 'Mga pagpipilian sa pagluluto',
   '{rating} out of 5 · {count} community reviews': '{rating} sa 5 · {count} review mula sa komunidad',

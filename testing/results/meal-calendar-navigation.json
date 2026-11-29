@@ -1,0 +1,24 @@
+{
+  "scope": "Six-link phone bottom navigation including Calendar",
+  "build": "passed",
+  "initialPassed": 5,
+  "followupPassed": 1,
+  "remainingFailures": 0,
+  "followupStats": {
+    "startTime": "2026-11-29T19:59:35.545Z",
+    "duration": 3553.682,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "diagnostic": "Chrome initially returned net::ERR_INSUFFICIENT_RESOURCES while loading the calendar chunk; the affected test passed on rerun.",
+  "checks": [
+    "All six destinations navigate and show active state",
+    "Calendar/Plano accessible labels",
+    "320 CSS pixel layout with 200% text",
+    "Tap targets at least 44 CSS pixels",
+    "Measured footer spacing and keyboard focus",
+    "Desktop/tablet and admin navigation retained"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "scope": "Desktop calendar and core regressions",
+  "stats": {
+    "startTime": "2026-11-29T19:38:39.438Z",
+    "duration": 127433.548,
+    "expected": 15,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "issue": "An older matching test selected an interrupted calendar fixture recipe; the verified temporary account was cleaned before rerun."
+}

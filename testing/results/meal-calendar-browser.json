@@ -1,0 +1,12 @@
+{
+  "scope": "Final calendar journeys, failed-save recovery, date moves and boundaries",
+  "browser": "Chrome",
+  "stats": {
+    "startTime": "2026-11-29T19:44:49.005Z",
+    "duration": 13356.205,
+    "expected": 4,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

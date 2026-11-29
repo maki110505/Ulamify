@@ -71,6 +71,7 @@ try {
   try {
     await verifyConnection();
     const migrations = {
+      'meal-plans': {check: 'SELECT id,user_id,meal_date,meal_slot,recipe_id,revision FROM meal_plans LIMIT 0', ready: 'Meal calendar ready.'},
       preferences: {check: 'SELECT user_id,status,revision,draft,preferences FROM user_preferences LIMIT 0', ready: 'Cooking preferences ready.'},
       translations: {check: 'SELECT recipe_id,original_language,translated_language,content,source_hash FROM recipe_translations LIMIT 0', ready: 'Recipe translations ready.'},
       recovery: {check: 'SELECT u.auth_version,r.token_hash,r.destination,r.expires_at FROM users u LEFT JOIN password_resets r ON r.user_id=u.id LIMIT 0', ready: 'Password recovery storage ready.'},

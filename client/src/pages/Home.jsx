@@ -6,6 +6,7 @@ import { useResource } from '../hooks/useResource';
 import { money } from '../lib/api';
 import { RecipePhoto } from '../components/RecipePhoto';
 import { Button, ErrorState, Loading, Notice } from '../components/ui';
+import {ScheduleMealButton} from '../context/MealPlannerContext';
 
 export default function Home() {
   const {language, t} = useText(); const w = interfaceWords[language];
@@ -41,14 +42,14 @@ export default function Home() {
       {recipes.loading ? <Loading /> : recipes.error ? <ErrorState error={recipes.error} retry={recipes.reload} />
         : !featured ? <Notice title={t("The recipe journal is ready for its first dish.")} action={<Button to="/share">{t('Share a recipe →')}</Button>} />
         : <div className="editorial-pair">
-          <Link className="featured-dish" to={'/recipes/' + featured.id}>
+          <div><Link className="featured-dish" to={'/recipes/' + featured.id}>
             <RecipePhoto lang={featured.imageAlt ? featured.originalLanguage || "" : featured.contentLanguage} key={featured.id + featured.image} image={featured.image} photo={featured.photo} description={featured.imageAlt} alt={featured.title} sizes="(max-width: 767px) 100vw, 50vw" width="650" height="360" loading="lazy" />
             <h2 lang={featured.contentLanguage}>{featured.title}</h2><p className="muted">{featured.author.displayName} · {featured.time} min · {money(featured.cost, language)} {t("per recipe")}</p>
-          </Link>
+          </Link><ScheduleMealButton recipe={featured} /></div>
           <div className="recipe-journal"><h2 className="large-heading" id="community-title">{w.homeWorth}</h2>
-            {journal.map(recipe => <Link className="journal-entry" to={'/recipes/' + recipe.id} key={recipe.id}>
+            {journal.map(recipe => <div key={recipe.id}><Link className="journal-entry" to={'/recipes/' + recipe.id}>
               <h3 lang={recipe.contentLanguage}>{recipe.title}</h3><p className="muted" lang={recipe.contentLanguage}>{recipe.description}</p><p className="small muted">{t('by')} {recipe.author.displayName}</p>
-            </Link>)}
+            </Link><ScheduleMealButton recipe={recipe} /></div>)}
             <Button to="/browse" variant="secondary">{w.homeExplore}</Button>
           </div>
         </div>}

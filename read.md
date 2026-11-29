@@ -26,6 +26,7 @@ The interface follows the project’s Figma design, using a warm paper backgroun
 - The Trusted badge requires five reviews and an unrounded average of at least 4.0.
 - Reports for recipes and reviews.
 - Dashboard for recent and top rated recipes, popular searched ingredients, and budget/time-limited picks.
+- Private meal calendar at `/calendar`: week/month navigation, daily meal slots, scheduling from recipes, saved or personalized recipe picks, atomic moves/swaps/replacements, and remove with undo. MySQL stores plans; costs are whole-recipe estimates. See [meal-calendar-review.md](testing/meal-calendar-review.md) for setup, behavior and verification. Physical-device and native screen-reader checks remain pending.
 
 ### Admin Moderation Desk
 

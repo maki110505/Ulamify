@@ -12,6 +12,12 @@ client/dist/
 .mylogin.cnf
 backups/
 dumps/
+# Share database schema/migrations and fictional seed data, but keep live exports private.
+server/database/private/
+[Dd]ump*.sql
+[Bb]ackup*.sql
+*.dump.sql
+*.backup.sql
 *.sql.gz
 *.sql.zip
 *.dump

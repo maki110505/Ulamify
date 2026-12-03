@@ -32,8 +32,8 @@ export function createMysqlStore(pool) {
     const [rows] = await pool.execute(`SELECT * FROM users WHERE ${field} = ?`, [value]);
     return rows[0];
   }
-  async function aliases() {
-    const [rows] = await pool.query('SELECT a.alias, i.name FROM ingredient_aliases a JOIN ingredients i ON i.id = a.ingredient_id');
+  async function aliases(connection = pool) {
+    const [rows] = await connection.query('SELECT a.alias, i.name FROM ingredient_aliases a JOIN ingredients i ON i.id = a.ingredient_id');
     return Object.fromEntries(rows.map(row => [row.alias, row.name]));
   }
   async function recipes(ids, connection) {
@@ -88,7 +88,7 @@ export function createMysqlStore(pool) {
     await transaction(async connection => {
       const assetId = input.image?.startsWith('upload_') ? input.image : null;
       if (assetId) {
-        const [[asset]] = await connection.execute('SELECT owner_id FROM media_assets WHERE id=? FOR SHARE', [assetId]);
+        const [[asset]] = await connection.execute('SELECT owner_id FROM media_assets WHERE id=? FOR UPDATE', [assetId]);
         if (!asset) throw new HttpError(400, 'This uploaded photo is no longer available. Upload it again.');
         if (asset.owner_id !== userId) throw new HttpError(403, 'Only the uploader can attach this photo.');
       }
@@ -227,11 +227,11 @@ export function createMysqlStore(pool) {
     createReview, updateReview, deleteReview,
     userById: id => userBy('id', id),
     userByEmail: email => userBy('email', email),
-    async createUser(input, passwordHash, {onboarding = false} = {}) {
+    async createUser(input, passwordHash, {onboarding = false, verificationRequired = false} = {}) {
       const id = randomUUID();
       await transaction(async connection => {
-        await connection.execute('INSERT INTO users(id,username,display_name,email,password_hash) VALUES(?,?,?,?,?)',
-          [id, input.username, input.displayName, input.email, passwordHash]);
+        await connection.execute('INSERT INTO users(id,username,display_name,email,password_hash,email_verification_required) VALUES(?,?,?,?,?,?)',
+          [id, input.username, input.displayName, input.email, passwordHash, verificationRequired]);
         if (onboarding) await connection.execute("INSERT INTO user_preferences(user_id,onboarding_eligible,draft,preferences) VALUES(?,TRUE,JSON_OBJECT(),JSON_OBJECT())", [id]);
       });
       return userBy('id', id);

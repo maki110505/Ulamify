@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import sharp from 'sharp';
 import dotenv from 'dotenv';
 import {createPool} from '../src/db/pool.js';
-import {createApp} from '../src/app.js';
+import {createTestApp as createApp, verifyTestSignup} from './helpers/email-app.js';
 
 test('MySQL photos validate content, remove metadata, protect ownership and survive replacement', {skip: process.env.RUN_MYSQL_TESTS !== '1'}, async () => {
   dotenv.config({path: new URL('../.env', import.meta.url), quiet: true});
@@ -25,7 +25,7 @@ test('MySQL photos validate content, remove metadata, protect ownership and surv
     const response = await request('/auth/register', 'POST', {username, displayName: 'Photo cook', email: username + '@example.test', password: 'temporary photo test password'});
     const user = (await response.json()).data;
     users.push(user.id);
-    return {...user, cookie: response.headers.get('set-cookie').split(';')[0]};
+    return {...user, cookie: (await verifyTestSignup(pool, username + '@example.test', base)).cookie};
   }
   const image = await sharp({create: {width: 1000, height: 700, channels: 3, background: '#618d42'}}).withMetadata().jpeg().toBuffer();
   const body = {title: 'Temporary photo dish', description: 'A recipe for verifying photo uploads.', note: '', image: null,

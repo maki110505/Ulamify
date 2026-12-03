@@ -34,6 +34,8 @@ npm.cmd run dev:server
 
 Set the MySQL credentials and a unique `SESSION_SECRET` in `server/.env` using `server/.env.example`. Import `server/database/schema.sql` and `seed.sql` as the schema administrator, then run `npm.cmd run db:check -w server`. Client requests use Vite’s `/api` proxy. If changing the API port, set `API_PROXY_TARGET` for Vite to match.
 
+The existing workspace has completed its TiDB Cloud cutover; **do not reimport schema/seed or migrate the same data again**. Its private `server/.env` now selects TiDB with TLS and a restricted database app account. Start development with the same command above. `npm.cmd run db:check -w server` verifies the active cloud account; `/api/health` includes `provider: "tidb"` and `database: "connected"`. The separate private administrator file is for reviewed migrations, not app startup. Local MySQL root-prompt migration commands refuse to run against TiDB. See [migration status, verification and private backup details](testing/tidb-migration.md). New checkouts must supply their own private database configuration.
+
 ## Filipino and English support
 
 Use **Language / Wika** in the public navigation menu or admin header. The preference survives refreshes. It changes interface text, document language, page titles and display formatting while keeping accounts, pantry/filter state, drafts and cooking timers intact.
@@ -153,7 +155,7 @@ Pantry selections and explicitly saved drafts use browser localStorage. Draft lo
 
 For an existing Phase 4 database, run `npm.cmd run db:sessions -w server` and enter the MySQL administrator password to add the session table. Existing recipes and accounts are preserved. New installations get this table from schema.sql. Signup now requires a unique username of 3–30 letters, digits, underscores or hyphens. Existing accounts can continue using email and password.
 
-Keep the same `SESSION_SECRET` across restarts, with at least 32 characters. Changing it invalidates existing cookies. Startup refuses `NODE_ENV=production` until HTTPS, origins and proxy settings are configured in Phase 13. Secrets belong in `.env`, which Git ignores.
+Keep the same `SESSION_SECRET` across restarts, with at least 32 characters. Changing it invalidates existing cookies. Production validates a public HTTPS origin, a single trusted reverse proxy, verified database TLS and real email delivery. Render can serve both React and Express at one public origin. Follow [the deployment guide](testing/deployment.md); local preparation is complete, while public hosting checks remain pending. Secrets belong in ignored environment files or the host's private settings.
 
 ## Verify
 
@@ -198,10 +200,12 @@ Members can create, rename and delete private collections from Saved. Use Organi
 For an existing database, run `npm.cmd run db:collections -w server` and enter the root password privately. Fresh installations include the tables in `schema.sql`. See [the phase 8 review](testing/upgrade-8-review.md) for endpoints, limits, testing and troubleshooting.
 
 
-## Password recovery and local email
+## Signup confirmation and password-reset email
 
-Run `npm.cmd run db:recovery -w server` for an existing database. This adds hashed, expiring reset links and credential versions without removing accounts. After cloning on Windows x64, run `npm.cmd run mail:setup -w server` once; the checksum-verified portable inbox stays out of Git. `npm.cmd run dev` starts Mailpit alongside Express and Vite.
+New accounts receive a **Confirm email** link and remain signed out until it is confirmed. The link opens a simple page with a confirmation button, then continues to the existing five-step setup. Forgot password sends a **six-digit reset code**, for members and admins. Confirmation links last 30 minutes; reset codes last 10 minutes and allow at most five incorrect attempts. Resets invalidate existing sessions. Existing accounts retain access without being falsely marked as newly verified.
 
-Choose Forgot password on the member or admin login page. With the default local mail settings, open [Mailpit](http://127.0.0.1:8025) to read the email; it is not delivered to Gmail. The 30-minute link works once and resets all existing sessions. Real SMTP delivery needs authenticated provider settings and a verified sender at deployment. See [the phase 9 report](testing/upgrade-9-review.md) for endpoints, security, tests, limits and troubleshooting.
+The active workspace uses the Brevo HTTPS API with a verified sender. Private credentials are in ignored `server/.env.email` and activated into ignored `server/.env`; `npm.cmd run mail:use -w server` applies saved mail settings after validation and a private backup. Restart development afterward. `npm.cmd run mail:check -w server` sends one real test to the configured sender. It has already been accepted by Brevo and confirmed in Inbox. Keep `PUBLIC_APP_URL` equal to the actual website origin. During localhost testing, open the confirmation email on the same computer; deployment will supply a public HTTPS origin that works on other devices.
+
+The additive `server/database/email-auth.sql` migration is already applied to TiDB. `npm.cmd run db:email-auth -w server` uses the separate migration administrator and is idempotent. Fresh schemas include it. For isolated local mail tests, use `MAIL_MODE=local` and [Mailpit](http://127.0.0.1:8025). Playwright forces local capture so fake test accounts are never sent to real inboxes. The older reset-link behavior in the historical phase 9 report has been superseded; see [the email-auth review](testing/email-auth-review.md) for current routes, security checks, limits and remaining deployment work.
 
 The private meal calendar is available at `/calendar` through Menu, My kitchen, Saved and recipe scheduling buttons. It supports week/month views, saved or personalized picks, move/swap/replace and remove with undo. New databases need the additive `npm.cmd run db:meal-plans -w server` migration; this local table has already been applied and verified. See [meal-calendar-review.md](testing/meal-calendar-review.md) for behavior, private API and tests.

@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import dotenv from 'dotenv';
 import { createPool } from '../src/db/pool.js';
-import { createApp } from '../src/app.js';
+import {createTestApp as createApp, verifyTestSignup} from './helpers/email-app.js';
 
 test('moderation protects report privacy, resolves content and revokes banned sessions', {
   skip: process.env.RUN_MYSQL_TESTS !== '1',
@@ -31,6 +31,8 @@ test('moderation protects report privacy, resolves content and revokes banned se
     accounts.push(input);
     const result = await request('/auth/register', 'POST', input);
     assert.equal(result.status, 201);
+    const verified = await verifyTestSignup(pool, input.email, base);
+    result.cookie = verified.cookie; result.setCookie = verified.response.headers.get('set-cookie');
     assert.match(result.setCookie, /; Path=\/;/);
     return {...result.json.data, cookie: result.cookie, ...input};
   }

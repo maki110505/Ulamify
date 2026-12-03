@@ -4,7 +4,7 @@ import {once} from 'node:events';
 import {randomUUID} from 'node:crypto';
 import dotenv from 'dotenv';
 import {createPool} from '../src/db/pool.js';
-import {createApp} from '../src/app.js';
+import {createTestApp as createApp, verifyTestSignup} from './helpers/email-app.js';
 import {createMysqlStore} from '../src/data/mysql-store.js';
 
 test('private saved collections enforce ownership, atomic memberships, uniqueness and favorite cascades', {skip: process.env.RUN_MYSQL_TESTS !== '1'}, async () => {
@@ -22,6 +22,7 @@ test('private saved collections enforce ownership, atomic memberships, uniquenes
     const username = 'collection_' + randomUUID().slice(0, 12);
     const result = await request('/auth/register', 'POST', {username, displayName: 'Collection Cook', email: username + '@example.test', password: 'temporary collection test password'});
     assert.equal(result.status, 201); accounts.push(result.json.data.id);
+    result.cookie = (await verifyTestSignup(pool, username + '@example.test', base)).cookie;
     return {...result.json.data, cookie: result.cookie};
   }
   try {

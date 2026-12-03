@@ -6,7 +6,7 @@ import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import {createPool} from '../src/db/pool.js';
 import {createMysqlStore} from '../src/data/mysql-store.js';
-import {createApp} from '../src/app.js';
+import {createTestApp as createApp, verifyTestSignup} from './helpers/email-app.js';
 
 test('signup setup persists private drafts, applies only completed preferences, and protects revisions and legacy accounts', {skip: process.env.RUN_MYSQL_TESTS !== '1'}, async () => {
   dotenv.config({path: new URL('../.env', import.meta.url), quiet: true});
@@ -23,7 +23,7 @@ test('signup setup persists private drafts, applies only completed preferences, 
     assert.equal((await request('/my/preferences')).status, 401);
     const key = randomUUID().slice(0, 12); const password = 'temporary cooking preference password';
     const registered = await request('/auth/register', 'POST', {username: 'setup_' + key, displayName: 'Setup fixture cook', email: key + '@example.test', password});
-    assert.equal(registered.status, 201); ids.push(registered.data.id); const cookie = registered.cookie;
+    assert.equal(registered.status, 201); ids.push(registered.data.id); const cookie = (await verifyTestSignup(pool, key + '@example.test', base)).cookie;
     let state = (await request('/my/preferences', 'GET', null, cookie)).data;
     assert.equal(state.eligible, true); assert.equal(state.status, 'pending'); assert.equal(state.step, 1);
     const legacy = await store.createUser({username: 'legacy_' + key, displayName: 'Legacy fixture', email: 'legacy_' + key + '@example.test'}, await bcrypt.hash(password, 12));

@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import {createPool} from '../../server/src/db/pool.js';
 import {createMysqlStore} from '../../server/src/data/mysql-store.js';
 import {waitForApiQuota} from './api-quota';
+import {confirmTestSignup} from './auth-email';
 
 test.use({bypassCSP: true, reducedMotion: 'reduce'});
 test('setup preview runs without an account, writes no API data, and leaves the working pantry alone', async ({page}) => {
@@ -57,7 +58,7 @@ test('new signup completes five steps, resumes a private draft, and immediately 
     await page.goto('/register');
     await page.getByLabel('Display name').fill('Setup browser cook'); await page.getByLabel('Username', {exact: true}).fill(username);
     await page.getByLabel('Email address').fill(email); await page.getByLabel('Password', {exact: true}).fill(password); await page.getByLabel('Confirm password').fill(password);
-    await page.getByRole('button', {name: 'Create my account →'}).click(); await expect(page).toHaveURL(/\/welcome$/);
+    await page.getByRole('button', {name: 'Create my account →'}).click(); await confirmTestSignup(page, email);
     userId = (await (await page.request.get('/api/auth/me')).json()).data.id;
     await store.saveRecipe({title, description: 'Temporary recipe for personalized discovery.', category: 'Chicken', image: null, cost: 120, time: 20, servings: 2, note: '',
       ingredients: [{name: 'chicken', quantity: '500 g'}, {name: 'garlic', quantity: '4 cloves'}], steps: [{title: 'Cook', text: 'Cook the chicken thoroughly.'}]}, userId);
@@ -102,6 +103,8 @@ test('new signup completes five steps, resumes a private draft, and immediately 
     await page.goto('/preferences'); await expect(page.getByRole('heading', {name: 'What brings you here?'})).toBeVisible();
     await page.getByRole('checkbox', {name: /Keep everyday cooking affordable/}).uncheck();
     await page.getByRole('button', {name: 'Save and finish later', exact: true}).click();
+    // A click dispatches the request; navigation confirms that the awaited save finished.
+    await expect(page).toHaveURL(/\/find$/);
     const prefs = (await (await page.request.get('/api/my/preferences')).json()).data;
     expect(prefs.preferences.goals).toContain('budget'); expect(prefs.draft.goals).not.toContain('budget');
     await page.goto('/my-recipes'); await page.getByRole('button', {name: 'Log out', exact: true}).click();

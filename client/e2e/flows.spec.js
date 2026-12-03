@@ -1,3 +1,4 @@
+import {confirmTestSignup} from './auth-email';
 import { test, expect } from '@playwright/test';
 import { waitForApiQuota } from './api-quota';
 import dotenv from 'dotenv';
@@ -74,6 +75,7 @@ test('a real account can publish, save, edit and delete its own recipe', async (
     await page.getByLabel('Password', {exact: true}).fill('a very memorable kitchen password');
     await page.getByLabel('Confirm password').fill('a very memorable kitchen password');
     await page.getByRole('button', {name: 'Create my account →'}).click();
+    await confirmTestSignup(page, email);
     await expect(page).toHaveURL(/welcome/);
     await page.getByRole('button', {name: 'Skip setup', exact: true}).click();
     await expect(page).toHaveURL(/find/);

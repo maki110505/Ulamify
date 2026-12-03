@@ -28,7 +28,7 @@ export function createMealPlans(store) {
     return row;
   }
   async function recipe(connection, id) {
-    const [[row]] = await connection.execute('SELECT id,title FROM recipes WHERE id=? FOR SHARE', [id]);
+    const [[row]] = await connection.execute('SELECT id,title FROM recipes WHERE id=? FOR UPDATE', [id]);
     if (!row) throw new HttpError(404, 'This recipe is no longer here.');
     return row;
   }

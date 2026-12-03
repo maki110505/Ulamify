@@ -12,12 +12,19 @@ import { createMysqlStore } from './data/mysql-store.js';
 import { createMysqlApi } from './routes/mysql-api.js';
 import { createApi } from './routes/api.js';
 import { errorHandler, HttpError } from './middleware/errors.js';
+import {runtimeSettings} from './config/runtime.js';
+import {createMailer} from './services/mail.js';
 
-export function createApp({store, pool, mailer, recoveryConfig, secret = process.env.SESSION_SECRET || randomBytes(32).toString('hex'), origins = [process.env.CLIENT_ORIGIN || 'http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:5000', 'http://localhost:5000']} = {}) {
+export function createApp({store, pool, mailer, recoveryConfig, secret, origins, env = process.env} = {}) {
+  const settings = runtimeSettings(env);
+  secret ||= env.SESSION_SECRET || randomBytes(32).toString('hex');
+  // Production deliberately accepts only its configured public website origin.
+  origins = settings.production ? settings.origins : (origins || settings.origins);
   const app = express();
-  const database = store ? null : (pool || createPool());
+  const database = store ? null : (pool || createPool(env));
   if (database && secret.length < 32) throw new Error('SESSION_SECRET must contain at least 32 characters.');
   app.disable('x-powered-by');
+  app.set('trust proxy', settings.trustProxy);
   app.use(helmet({contentSecurityPolicy: {directives: {defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], fontSrc: ["'self'"], imgSrc: ["'self'", 'data:'], connectSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: null}}}));
   app.use('/api', rateLimit({windowMs: 60 * 1000, limit: 180, standardHeaders: 'draft-8', legacyHeaders: false, message: {success: false, error: {message: 'Too many requests. Please try again shortly.'}}}));
   app.use(express.json({limit: '100kb'}));
@@ -25,7 +32,7 @@ export function createApp({store, pool, mailer, recoveryConfig, secret = process
   // from our own UI; SameSite cookies provide an additional CSRF boundary.
   app.use('/api', (req, res, next) => {res.setHeader('Cache-Control', 'no-store'); if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !origins.includes(req.get('origin'))) return next(new HttpError(403, 'This request did not come from Ulamify.')); next();});
   const sessionOptions = {secret, resave: false, saveUninitialized: false,
-    cookie: {httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: SESSION_MAX_AGE}};
+    cookie: {httpOnly: true, secure: settings.production, sameSite: 'lax', maxAge: SESSION_MAX_AGE}};
   // express-session attaches its cookie generator to the store instance.
   // Separate instances share the database while retaining their own cookie paths.
   const memberSession = session({...sessionOptions, name: 'ulamify.sid',
@@ -44,7 +51,7 @@ export function createApp({store, pool, mailer, recoveryConfig, secret = process
   if (store) app.use('/api', createApi(store));
   else {
     app.locals.pool = database;
-    const api = createMysqlApi(createMysqlStore(database), {mailer, recoveryConfig});
+    const api = createMysqlApi(createMysqlStore(database), {mailer: mailer || createMailer(env), recoveryConfig: {origin: settings.origin, ...recoveryConfig, secret}});
     app.locals.recovery = api.recovery;
     app.use('/api', api);
   }

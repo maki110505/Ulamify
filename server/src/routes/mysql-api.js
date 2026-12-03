@@ -18,7 +18,7 @@ import {createRecipeList} from '../data/recipe-list.js';
 import {createPreferences} from '../data/preferences.js';
 import {createMealPlans} from '../data/meal-plans.js';
 import {createMailer} from '../services/mail.js';
-import {createPasswordRecovery, RECOVERY_MESSAGE} from '../services/password-recovery.js';
+import {createEmailAuth, canSignIn, RECOVERY_MESSAGE, CONFIRM_MESSAGE} from '../services/email-auth.js';
 
 const signupSchema = registerSchema.extend({
   username: z.string().trim().toLowerCase().min(3).max(30).regex(/^[a-z0-9_-]+$/, 'Use letters, numbers, underscores or hyphens.'),
@@ -44,7 +44,7 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   const moderation = createModeration(store);
   const media = createMedia(store);
   const savedCollections = createSavedCollections(store);
-  const recovery = createPasswordRecovery(store, mailer || createMailer(), recoveryConfig);
+  const recovery = createEmailAuth(store, mailer || createMailer(), recoveryConfig);
   api.recovery = recovery;
   const collectionLimit = rateLimit({windowMs: 900000, limit: 120, keyGenerator: req => req.user.id, standardHeaders: 'draft-8', legacyHeaders: false,
     message: {success: false, error: {message: 'Please wait before making more collection changes.'}}});
@@ -76,14 +76,14 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   api.get('/health', async (req, res) => {
     try {
       await store.pool.query('SELECT 1');
-      ok(res, {status: 'ok', service: 'ulamify-api', storage: 'mysql', database: 'connected'});
+      ok(res, {status: 'ok', service: 'ulamify-api', storage: 'mysql', provider: store.pool.databaseProvider || 'mysql', database: 'connected'});
     } catch {
       res.status(503).json({success: false, error: {message: 'Database is unavailable.'}});
     }
   });
   api.get('/auth/me', async (req, res) => {
     const user = req.session.userId ? await store.userById(req.session.userId) : null;
-    const current = user && (req.session.authVersion ?? 0) === (user.auth_version ?? 0);
+    const current = canSignIn(user) && (req.session.authVersion ?? 0) === (user.auth_version ?? 0);
     if (req.session.userId && (!current || user.is_banned)) {
       await new Promise((resolve, reject) => req.session.destroy(e => e ? reject(e) : resolve()));
       res.clearCookie('ulamify.sid', {path: '/', sameSite: 'lax', httpOnly: true});
@@ -92,9 +92,9 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   });
   api.post('/auth/register', authLimit, async (req, res) => {
     const input = signupSchema.parse(req.body);
-    const user = await store.createUser(input, await bcrypt.hash(input.password, 12), {onboarding: true});
-    await startSession(req, user);
-    ok(res, publicUser(user), 201);
+    const user = await store.createUser(input, await bcrypt.hash(input.password, 12), {onboarding: true, verificationRequired: true});
+    recovery.requestConfirmation(user.email);
+    ok(res, {...publicUser(user), verificationRequired: true}, 201);
   });
   api.post(['/auth/login', '/admin/login'], authLimit, async (req, res) => {
     const input = credentials.parse(req.body);
@@ -103,12 +103,13 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
     if (!valid) throw new HttpError(401, 'Email or password is incorrect.');
     if (user.is_banned) throw new HttpError(403, 'This account is banned.');
     if (/^\/admin\//i.test(req.path) && user.role !== 'admin') throw new HttpError(403, 'Administrator access is required.');
+    if (!canSignIn(user)) {recovery.requestConfirmation(user.email); return ok(res, {verificationRequired: true}, 202);}
     await startSession(req, user);
     ok(res, publicUser(user));
   });
   api.get('/admin/me', async (req, res) => {
     const user = req.session.userId ? await store.userById(req.session.userId) : null;
-    if (user?.role === 'admin' && !user.is_banned && (req.session.authVersion ?? 0) === (user.auth_version ?? 0)) return ok(res, publicUser(user));
+    if (user?.role === 'admin' && canSignIn(user) && !user.is_banned && (req.session.authVersion ?? 0) === (user.auth_version ?? 0)) return ok(res, publicUser(user));
     if (req.session.userId) {
       await new Promise((resolve, reject) => req.session.destroy(e => e ? reject(e) : resolve()));
       req.clearLoginCookie();
@@ -122,10 +123,10 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
   }));
   const recoveryEmail = z.string().trim().toLowerCase().max(254).pipe(z.email());
   const recoveryRequest = z.object({email: recoveryEmail});
-  const resetSchema = z.object({token: z.string().regex(/^[A-Za-z0-9_-]{43}$/), password: registerSchema.shape.password, confirmPassword: z.string().max(72)})
+  const resetSchema = z.object({email: recoveryEmail, code: z.string().regex(/^\d{6}$/, 'Enter the six-digit code from your email.'), password: registerSchema.shape.password, confirmPassword: z.string().max(72)}).strict()
     .refine(input => input.password === input.confirmPassword, {path: ['confirmPassword'], message: 'Your passwords don’t match.'});
   const recoveryIpLimit = rateLimit({windowMs: 900000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false,
-    message: {success: false, error: {message: 'Please wait before requesting another reset link.'}}});
+    message: {success: false, error: {message: 'Please wait before requesting another email.'}}});
   const recoveryEmailLimit = rateLimit({windowMs: 3600000, limit: 3, standardHeaders: false, legacyHeaders: false,
     keyGenerator: req => createHash('sha256').update(req.recoveryEmail).digest('hex'),
     handler: (req, res) => ok(res, {message: RECOVERY_MESSAGE}, 202)});
@@ -137,9 +138,16 @@ export function createMysqlApi(store, {mailer, recoveryConfig} = {}) {
     recovery.request(req.recoveryEmail, req.path.toLowerCase().startsWith('/admin/') ? 'admin' : 'member');
     ok(res, {message: RECOVERY_MESSAGE}, 202);
   });
+  api.post('/auth/resend-confirmation', recoveryIpLimit, async (req, res) => {
+    const {email} = recoveryRequest.parse(req.body); recovery.requestConfirmation(email); ok(res, {message: CONFIRM_MESSAGE}, 202);
+  });
+  api.post('/auth/confirm-email', resetLimit, async (req, res) => {
+    const input = z.object({id: z.uuid(), token: z.string().regex(/^[A-Za-z0-9_-]{43}$/)}).strict().parse(req.body);
+    const user = await recovery.confirm(input.id, input.token); await startSession(req, user); ok(res, publicUser(user));
+  });
   api.post(['/auth/reset-password', '/admin/reset-password'], resetLimit, async (req, res) => {
     const input = resetSchema.parse(req.body);
-    const result = await recovery.reset(input.token, input.password, req.path.toLowerCase().startsWith('/admin/') ? 'admin' : 'member');
+    const result = await recovery.reset(input.email, input.code, input.password, req.path.toLowerCase().startsWith('/admin/') ? 'admin' : 'member');
     ok(res, result);
   });
   api.get('/my/preferences', signedIn, async (req, res) => ok(res, await preferences.get(req.user.id)));

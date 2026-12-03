@@ -9,6 +9,10 @@ This document summarizes the current project, how to run it, key technical decis
 
 Ulamify is a React recipe platform for finding Filipino dishes by pantry ingredients and sharing recipes. Visitors can browse and search recipes, compare ingredient matches, and follow cooking steps. Members can publish and manage recipes, save favorites, rate and review recipes, and report content. Admins use a dedicated Moderation Desk.
 
+**TiDB migration checkpoint:** The local snapshot was imported into TiDB Cloud: 22 tables and 809 retained records at cutover, verified by per-table checksums. The later email-auth migration adds two tables and verification fields. Normal app settings use a separate restricted cloud account with verified TLS and only SELECT/INSERT/UPDATE/DELETE on `ulamify`. Authenticated persistence, favorites/private collections and calendar concurrency passed cloud tests. API health reports `provider: "tidb"`. Local MySQL and private pre-cutover settings were preserved. Start normally with `npm.cmd run dev`; new data goes to TiDB. See [tidb-migration.md](testing/tidb-migration.md).
+
+**Email authentication:** Brevo HTTPS delivery is configured and activated. A real test email reached the owner's Inbox. New signup sends a Confirm email link; pending users cannot sign in until confirmation. Forgot password sends a six-digit reset code, for both members and admins, and resets invalidate existing sessions. Existing accounts retain access. Desktop/mobile checks and security coverage are recorded in [email-auth-review.md](testing/email-auth-review.md). Public deployment remains pending. Credentials and live exports stay ignored by Git.
+
 The interface follows the project’s Figma design, using a warm paper background, forest green, calamansi accents, Fraunces and DM Sans typography, and bundled recipe photographs.
 
 ## Implemented features
@@ -87,7 +91,7 @@ Local addresses:
 - API health: http://127.0.0.1:5000/api/health
 - Admin desk: http://127.0.0.1:5173/admin
 - Admin sign-in: http://127.0.0.1:5173/admin/login
-- Local recovery-email inbox: http://127.0.0.1:8025 (test capture; no Gmail delivery)
+- Local test-email inbox: http://127.0.0.1:8025 (used only with MAIL_MODE=local; the normal app now sends via Brevo)
 
 Set database credentials and a unique SESSION_SECRET in server/.env. Git ignores this private file. Use npm.cmd in PowerShell because the execution policy blocks npm.ps1. Follow README.md for database setup and granting a registered account admin access.
 
@@ -99,6 +103,7 @@ All endpoints are under /api.
 |---|---|
 | Public data | GET /health, /recipes, /recipes/:id, /ingredients, /ingredients/aliases, /categories, /dashboard, /users/:id |
 | Member accounts | POST /auth/register, /auth/login, /auth/logout; GET /auth/me |
+| Email confirmation and recovery | POST /auth/resend-confirmation, /auth/confirm-email; POST /auth/forgot-password, /auth/reset-password and corresponding /admin recovery routes |
 | Recipes and profiles | GET /my/recipes; POST /recipes; PUT or DELETE /recipes/:id; PATCH /users/me |
 | Favorites and reviews | GET /favorites; POST or DELETE /favorites/:id; POST /recipes/:id/reviews; PUT or DELETE /reviews/:id |
 | Reports and searches | POST /recipes/:id/reports; POST /reviews/:id/reports; POST /searches |
@@ -114,6 +119,7 @@ Inputs are validated on the server. Queries are parameterized. Owner and adminis
 - server/database/queries.sql documents matching, Trusted status, ratings, and dashboard queries.
 - server/database/sessions.sql adds MySQL sessions to an existing database.
 - server/database/moderation.sql adds moderation history and imports prior report decisions.
+- server/database/email-auth.sql adds signup confirmation/reset-code storage and verification fields; applied to TiDB with the migration administrator.
 
 The local database has had the session and moderation migrations applied. The new moderation table was verified using the app database account. Other databases need the applicable migration run once as described in README.md.
 
@@ -124,7 +130,7 @@ The local database has had the session and moderation migrations applied. The ne
 - Passwords are bcrypt hashed. MySQL stores a hash of each session ID.
 - Sessions expire after eight hours. Admin and member cookies have distinct names, signatures, and paths.
 - Mutations require an allowed Origin. Express uses Helmet, JSON body limits, and rate limits.
-- Production startup is disabled until HTTPS, production origins, and proxy settings are configured.
+- Production startup validates HTTPS origins, a single trusted proxy, verified database TLS, real mail delivery and a persistent secret. Render's assigned public URL supplies email links and the exact permitted origin.
 
 ## Tests and verification
 
@@ -143,13 +149,13 @@ See testing/test-report.md and testing/test-cases.csv. MySQL tests use the confi
 
 The complete feature and accessibility upgrade sequence is in [UPGRADE-PLAN.md](UPGRADE-PLAN.md). It covers pantry results, shopping lists, Browse, recipe stories and photos, cooking tools, saved collections, password recovery, language support, performance, accessibility verification, and deployment.
 
-Upgrade phase 1 has a recorded local baseline and shared accessibility fixes. See [the phase 1 review](testing/upgrade-1-review.md) for the checks performed and human evaluation still required. Upgrade phase 2 now provides clearer matches and missing-quantity review. See [the phase 2 review](testing/upgrade-2-review.md). Upgrade phase 3 now adds editable browser shopping lists with bought marks, copy and print. See [the phase 3 review](testing/upgrade-3-review.md). Upgrade phase 4 adds editorial discovery collections, clearer Browse previews, history and focus handling. See [the phase 4 review](testing/upgrade-4-review.md). Upgrade phase 5 adds optional regional variation and serving suggestions, author story presentation, editor preview, and compatibility for older updates and drafts. See [the phase 5 review](testing/upgrade-5-review.md). Upgrade phase 6 adds secure photo upload, replacement/removal, descriptions, photo-free recipes, and responsive images stored in MySQL. See [the phase 6 review](testing/upgrade-6-review.md). Upgrade phase 7 adds a cooking companion with text sizes, step-specific quantities, accessible navigation and an explicit page-local timer. See [the phase 7 review](testing/upgrade-7-review.md). Upgrade phase 8 adds private saved-recipe collections with create/rename/delete, multi-collection membership and favorite cleanup. See [the phase 8 review](testing/upgrade-8-review.md). Upgrade phase 9 adds linked form errors, member/admin password recovery, credential-version session revocation and a local Mailpit inbox. See [the phase 9 review](testing/upgrade-9-review.md). Real provider delivery is a deployment task. Upgrade phase 10 implements English/Filipino interface dictionaries, remembered language selection, language tags and locale formatting, canonical ingredient display labels, and author translations with original fallback and stale detection. See [the phase 10 review](testing/upgrade-10-review.md) for verification and the human language/screen-reader checklist. Upgrade phase 11 adds route loading, responsive hero preloading, database-paginated summaries, stable search/matching totals, and broader accessibility/performance verification. See [the phase 11 review](testing/upgrade-11-review.md) for measured results and the explicit human accessibility checks still needed before a conformance claim. Upgrade phase 12, production launch, remains pending.
+Upgrade phase 1 has a recorded local baseline and shared accessibility fixes. See [the phase 1 review](testing/upgrade-1-review.md) for the checks performed and human evaluation still required. Upgrade phase 2 now provides clearer matches and missing-quantity review. See [the phase 2 review](testing/upgrade-2-review.md). Upgrade phase 3 now adds editable browser shopping lists with bought marks, copy and print. See [the phase 3 review](testing/upgrade-3-review.md). Upgrade phase 4 adds editorial discovery collections, clearer Browse previews, history and focus handling. See [the phase 4 review](testing/upgrade-4-review.md). Upgrade phase 5 adds optional regional variation and serving suggestions, author story presentation, editor preview, and compatibility for older updates and drafts. See [the phase 5 review](testing/upgrade-5-review.md). Upgrade phase 6 adds secure photo upload, replacement/removal, descriptions, photo-free recipes, and responsive images stored in MySQL. See [the phase 6 review](testing/upgrade-6-review.md). Upgrade phase 7 adds a cooking companion with text sizes, step-specific quantities, accessible navigation and an explicit page-local timer. See [the phase 7 review](testing/upgrade-7-review.md). Upgrade phase 8 adds private saved-recipe collections with create/rename/delete, multi-collection membership and favorite cleanup. See [the phase 8 review](testing/upgrade-8-review.md). Upgrade phase 9 adds linked form errors, member/admin password recovery, credential-version session revocation and a local Mailpit inbox. See [the phase 9 review](testing/upgrade-9-review.md). Real Brevo delivery is now configured; the later email-auth review supersedes the original reset-link flow. Upgrade phase 10 implements English/Filipino interface dictionaries, remembered language selection, language tags and locale formatting, canonical ingredient display labels, and author translations with original fallback and stale detection. See [the phase 10 review](testing/upgrade-10-review.md) for verification and the human language/screen-reader checklist. Upgrade phase 11 adds route loading, responsive hero preloading, database-paginated summaries, stable search/matching totals, and broader accessibility/performance verification. See [the phase 11 review](testing/upgrade-11-review.md) for measured results and the explicit human accessibility checks still needed before a conformance claim. Upgrade phase 12, production launch, remains pending.
 
 ### Before public launch
 
-1. Phase 13 deployment is not complete. Choose and configure hosting for the frontend, persistent Express server, and hosted MySQL database.
-2. Configure production environment variables, verified database TLS, HTTPS cookies, trusted proxy settings, allowed origins, and health checks.
-3. Import schema and seed data to the hosted database, apply required migrations, and verify database access.
+1. Public deployment is not complete. The selected setup is now one free Render Node service for React and Express, with the existing TiDB and Brevo services. [Deployment instructions](testing/deployment.md) include the exact build/start commands and private settings import.
+2. Production configuration and local deployment checks are implemented. Push the source, create the Render service, import the ignored private settings export, and verify the public host's HTTPS cookies, trusted origin and health check.
+3. Keep the existing migrated TiDB data; do not import it or seed it again. Verify backups, required future migrations, and hosted runtime access.
 4. Deploy and verify signup, separate member/admin sessions, recipe search, image loading, moderation actions, and database persistence.
 5. Add launch metadata, sitemap and robots settings, connect the domain to Google Search Console, and request indexing. Search discovery and ranking are not guaranteed.
 

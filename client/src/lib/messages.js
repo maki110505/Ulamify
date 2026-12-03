@@ -1,6 +1,11 @@
 import {interfaceCatalog} from './interfaceCatalog.js';
 // English is the stable message key and fallback. User content is never sent through this dictionary.
 export const filipinoMessages = {
+  'This code is incorrect, expired or already used. Request a new code if needed.': 'Mali, nag-expire, o nagamit na ang code na ito. Humiling ng bagong code kung kailangan.',
+  'This confirmation link is invalid, expired or already used. Try logging in to request a new email.': 'Hindi wasto, nag-expire, o nagamit na ang confirmation link na ito. Subukang mag-log in para humiling ng bagong email.',
+  'Please wait before requesting another email.': 'Maghintay bago humiling ng panibagong email.',
+  'Confirm your email': 'Kumpirmahin ang email mo',
+  'Enter the six-digit code from your email.': 'Ilagay ang anim na digit na code mula sa email mo.',
   'Meal calendar': 'Kalendaryo ng pagkain',
   'Step {step} of {count}': 'Hakbang {step} sa {count}', 'Setup progress': 'Progreso ng setup',
   'Set up your kitchen': 'I-set up ang kusina mo', 'Cooking preferences': 'Mga pagpipilian sa pagluluto',

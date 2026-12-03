@@ -3,8 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
+import {checkRuntime} from './tidb-runtime.js';
+import {safeFailure} from './tidb-migration.js';
 
-// This utility provisions and checks the local development database only.
+// Check the active local/cloud account. Root-prompt provisioning remains local only.
 const env = dotenv.parse(readFileSync(new URL('../.env', import.meta.url)));
 const port = Number(env.DB_PORT);
 const options = {
@@ -63,6 +65,14 @@ function provision(migration) {
   if (result.status !== 0) throw new Error('Setup stopped. Check the MySQL error above. Existing accounts are never overwritten.');
 }
 
+if (env.DB_DRIVER === 'tidb') {
+  try {
+    if (process.argv.length > 2) throw new Error('Local MySQL setup/migration commands do not run against TiDB. Apply reviewed cloud DDL separately with the migration administrator.');
+    await checkRuntime(env);
+    console.log('Connected securely to TiDB as the restricted app account.');
+    console.log('Verified application privileges: SELECT, INSERT, UPDATE, DELETE on ulamify only.');
+  } catch (error) {console.error(safeFailure(error)); process.exitCode = 1;}
+} else {
 try {
   if (options.host !== '127.0.0.1' || options.database !== 'ulamify' || options.user !== 'ulamify_app' ||
       !Number.isInteger(port) || port < 1 || port > 65535 || !options.password) {
@@ -100,4 +110,5 @@ try {
 } catch (error) {
   console.error(error.code || '', error.message);
   process.exitCode = 1;
+}
 }

@@ -6,7 +6,7 @@ import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import {createPool} from '../src/db/pool.js';
 import {createMysqlStore} from '../src/data/mysql-store.js';
-import {createApp} from '../src/app.js';
+import {createTestApp as createApp} from './helpers/email-app.js';
 import {mealDate, mealRange} from '../src/data/meal-plans.js';
 import {calendarDays, localDay, moveMonth, shiftDay, validDay, weekStart} from '../../client/src/lib/mealCalendar.js';
 

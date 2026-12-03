@@ -148,7 +148,7 @@ export function AppProvider({children}) {
     const version = ++authVersion.current;
     try {
       const next = await send('/auth/' + kind, 'POST', values);
-      if (version === authVersion.current) {authVersion.current++; setUser(next); setAuthError(null); setReady(true);}
+      if (version === authVersion.current) {authVersion.current++; setUser(next.verificationRequired ? null : next); setAuthError(null); setReady(true);}
       return next;
     } finally {if (version === authVersion.current) {authVersion.current++; setReady(true);}}
   };

@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
 import { createPool } from '../src/db/pool.js';
-import { createApp } from '../src/app.js';
+import {createTestApp as createApp, verifyTestSignup} from './helpers/email-app.js';
 
 test('MySQL API protects credentials, cookies, origins, inputs and request limits', {
   skip: process.env.RUN_MYSQL_TESTS !== '1',
@@ -30,12 +30,13 @@ test('MySQL API protects credentials, cookies, origins, inputs and request limit
     const signup = await request('/api/auth/register', {method: 'POST', body: {username, email, password, displayName: 'Security Cook'}});
     assert.equal(signup.res.status, 201);
     const user = JSON.parse(signup.text).data;
+    const confirmed = await verifyTestSignup(pool, email, base + '/api'); signup.cookie = confirmed.cookie;
     const [[stored]] = await pool.execute('SELECT password_hash FROM users WHERE id=?', [user.id]);
     assert.match(stored.password_hash, /^\$2[aby]\$12\$/);
     assert.equal(await bcrypt.compare(password, stored.password_hash), true);
     assert.equal(signup.text.includes(stored.password_hash), false);
     assert.equal(signup.text.includes(email), false);
-    const cookieHeader = signup.res.headers.get('set-cookie');
+    const cookieHeader = confirmed.response.headers.get('set-cookie');
     assert.match(cookieHeader, /HttpOnly/i);
     assert.match(cookieHeader, /SameSite=Lax/i);
     assert.match(cookieHeader, /Path=\//i);

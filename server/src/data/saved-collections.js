@@ -76,7 +76,7 @@ export function createSavedCollections(store) {
       return store.transaction(async connection => {
         await lockMember(connection, userId);
         if (saved) {
-          const [[recipe]] = await connection.execute('SELECT id FROM recipes WHERE id=? FOR SHARE', [recipeId]);
+          const [[recipe]] = await connection.execute('SELECT id FROM recipes WHERE id=? FOR UPDATE', [recipeId]);
           if (!recipe) throw new HttpError(404, 'This recipe is no longer here.');
           await connection.execute('INSERT INTO favorites(user_id,recipe_id) VALUES(?,?) ON DUPLICATE KEY UPDATE recipe_id=VALUES(recipe_id)', [userId, recipeId]);
         } else {

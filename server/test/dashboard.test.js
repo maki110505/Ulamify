@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import dotenv from 'dotenv';
 import { createPool } from '../src/db/pool.js';
-import { createApp } from '../src/app.js';
+import {createTestApp as createApp} from './helpers/email-app.js';
 import { createMysqlStore } from '../src/data/mysql-store.js';
 
 test('dashboard SQL ranks rated dishes, counts searches and applies price/time limits', {

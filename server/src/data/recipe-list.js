@@ -6,7 +6,9 @@ import {HttpError} from '../middleware/errors.js';
 export function createRecipeList(store) {
   return async function list(input, userId = null, connection = null) {
     const filters = {scope: 'public', sort: 'recent', page: 1, pageSize: 12, language: 'en', ...input};
-    const dictionary = await store.aliases();
+    // A dashboard already owns a transaction connection. Reuse it for aliases
+    // instead of waiting for a second pool slot during simultaneous dashboards.
+    const dictionary = await store.aliases(connection || store.pool);
     const available = [...new Set((filters.ingredients || '').split(',').map(value => normalizeIngredient(value, dictionary)).filter(Boolean))];
     if (available.length > 50 || available.some(value => value.length > 100)) throw new HttpError(400, 'Choose up to 50 ingredients, each under 100 characters.');
     const read = async connection => {

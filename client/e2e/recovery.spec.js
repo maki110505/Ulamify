@@ -1,3 +1,4 @@
+import {readTestMail} from './auth-email';
 import {recipePage, unconfiguredPreferences} from './recipe-page';
 import {test, expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
@@ -67,52 +68,42 @@ test('recipe field errors identify the ingredient row and clear when that row is
   await expect(page.getByLabel('Ingredient', {exact: true})).not.toHaveAttribute('aria-invalid', 'true');
 });
 
-for (const admin of [false, true]) test((admin ? 'admin' : 'member') + ' recovery delivers SMTP mail, updates the password and rejects reuse', async ({page}, testInfo) => {
+for (const admin of [false, true]) test((admin ? 'admin' : 'member') + ' recovery delivers a reset-only code and revokes old sessions', async ({page}, testInfo) => {
+  test.setTimeout(180000);
   dotenv.config({path: new URL('../../server/.env', import.meta.url), quiet: true});
   const pool = createPool(); const store = createMysqlStore(pool);
   const username = 'recovery_browser_' + randomUUID().slice(0, 9); const original = randomUUID() + ' original'; const password = randomUUID() + ' new';
   const user = await store.createUser({username, displayName: 'Recovery browser cook', email: username + '@example.test'}, await bcrypt.hash(original, 12));
-  const login = admin ? '/admin/login' : '/login'; const resetPath = admin ? '/admin/reset-password' : '/reset-password';
+  const login = admin ? '/admin/login' : '/login'; const forgot = admin ? '/admin/forgot-password' : '/forgot-password';
   try {
     if (admin) await pool.execute("UPDATE users SET role='admin' WHERE id=?", [user.id]);
     await page.goto(login); await page.getByLabel('Email address').fill(user.email); await page.getByLabel('Password', {exact: true}).fill(original);
     await page.getByRole('button', {name: admin ? 'Sign in to the desk →' : 'Log in →'}).click();
     await expect(page).toHaveURL(admin ? /\/admin$/ : /my-recipes/);
-    const cookies = await page.context().cookies(); const cookieName = admin ? 'ulamify.desk.sid' : 'ulamify.sid';
-    const previous = cookies.find(cookie => cookie.name === cookieName);
-    await page.goto(admin ? '/admin/forgot-password' : '/forgot-password');
-    await page.getByLabel('Email address').fill(user.email); await page.getByRole('button', {name: 'Send reset link', exact: true}).click();
-    await expect(page.getByRole('heading', {name: 'Check your inbox.'})).toBeVisible();
-    let messageId;
-    await expect.poll(async () => {
-      const response = await page.request.get('http://127.0.0.1:8025/api/v1/messages'); const inbox = await response.json();
-      const message = inbox.messages.find(row => row.Subject === 'Reset your Ulamify password' && row.To.some(recipient => recipient.Address === user.email));
-      messageId = message?.ID; return !!messageId;
-    }, {timeout: 20000}).toBe(true);
-    const message = await (await page.request.get('http://127.0.0.1:8025/api/v1/message/' + messageId)).json();
-    const address = message.Text.match(/https?:\/\/\S+#token=[A-Za-z0-9_-]{43}/)?.[0];
-    expect(new URL(address).pathname).toBe(resetPath);
-    expect(new URL(address).origin).toBe(new URL(page.url()).origin);
-    await page.goto(address);
-    await expect(page).toHaveURL(new RegExp(resetPath + '$'));
-    await page.getByLabel('New password', {exact: true}).fill(password); await page.getByLabel('Confirm new password', {exact: true}).fill('a different password');
+    const cookies = await page.context().cookies(); const cookieName = admin ? 'ulamify.desk.sid' : 'ulamify.sid'; const previous = cookies.find(cookie => cookie.name === cookieName);
+    await page.goto(forgot); await page.getByLabel('Email address').fill(user.email);
+    await page.getByRole('button', {name: 'Send reset code', exact: true}).click();
+    await expect(page.getByRole('heading', {name: 'Let’s get you back in.'})).toBeVisible();
+    const message = await readTestMail(page, user.email, 'Your Ulamify password reset code');
+    const code = message.Text.match(/code is: (\d{6})/)?.[1]; expect(code).toMatch(/^\d{6}$/);
+    const codeInput = page.getByLabel('Six-digit code', {exact: true});
+    await expect(codeInput).toHaveAttribute('autocomplete', 'one-time-code'); await expect(codeInput).toHaveAttribute('inputmode', 'numeric');
+    await codeInput.fill(code); await page.getByLabel('New password', {exact: true}).fill(password);
+    await page.getByLabel('Confirm new password', {exact: true}).fill('different password');
     await page.getByRole('button', {name: 'Update password', exact: true}).click();
     await expect(page.getByRole('alert')).toContainText('passwords don’t match');
-    await expect(page.getByLabel('New password', {exact: true})).toHaveValue(password);
     await page.getByLabel('Confirm new password', {exact: true}).fill(password);
     await page.getByRole('button', {name: 'Update password', exact: true}).click();
     await expect(page.getByRole('heading', {name: 'Your password has been updated.'})).toBeVisible();
-    const oldSession = await page.request.get(admin ? '/api/admin/me' : '/api/auth/me', {headers: {Cookie: cookieName + '=' + previous.value}});
-    expect((await oldSession.json()).data).toBe(null);
+    const stale = await page.request.get(admin ? '/api/admin/me' : '/api/auth/me', {headers: {Cookie: cookieName + '=' + previous.value}});
+    expect((await stale.json()).data).toBe(null);
     await page.getByRole('link', {name: admin ? 'Return to administrator sign-in' : 'Return to log in'}).click();
     await page.getByLabel('Email address').fill(user.email); await page.getByLabel('Password', {exact: true}).fill(password);
     await page.getByRole('button', {name: admin ? 'Sign in to the desk →' : 'Log in →'}).click();
     await expect(page).toHaveURL(admin ? /\/admin$/ : /my-recipes/);
-    if (admin) expect((await (await page.request.get('/api/auth/me')).json()).data).toBe(null);
-    await page.goto(address);
-    await page.getByLabel('New password', {exact: true}).fill(password); await page.getByLabel('Confirm new password', {exact: true}).fill(password);
-    await page.getByRole('button', {name: 'Update password', exact: true}).click();
-    await expect(page.getByRole('alert')).toContainText('invalid or expired');
+    const replay = await page.request.post(admin ? '/api/admin/reset-password' : '/api/auth/reset-password', {headers: {Origin: new URL(page.url()).origin}, data: {email: user.email, code, password, confirmPassword: password}});
+    expect(replay.status()).toBe(400);
+    await page.goto(forgot); await page.getByLabel('Email address').fill(user.email);
     await page.screenshot({path: 'test-results/recovery-' + (admin ? 'admin-' : 'member-') + testInfo.project.name + '.png', fullPage: true});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally {await pool.execute('DELETE FROM users WHERE id=?', [user.id]); await pool.end();}

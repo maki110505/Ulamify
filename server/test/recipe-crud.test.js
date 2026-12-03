@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import dotenv from 'dotenv';
 import { createPool } from '../src/db/pool.js';
-import { createApp } from '../src/app.js';
+import {createTestApp as createApp, verifyTestSignup} from './helpers/email-app.js';
 
 test('MySQL recipe CRUD enforces ownership, preserves complete edits and permits admin deletion', {
   skip: process.env.RUN_MYSQL_TESTS !== '1',
@@ -31,6 +31,7 @@ test('MySQL recipe CRUD enforces ownership, preserves complete edits and permits
     const result = await request('/auth/register', 'POST', {username, email,
       displayName: 'CRUD Cook', password: 'a temporary kitchen password'});
     assert.equal(result.status, 201);
+    result.cookie = (await verifyTestSignup(pool, email, base)).cookie;
     return {...result.json.data, cookie: result.cookie};
   }
   const body = {title: 'CRUD test dish', description: 'A temporary recipe for verifying recipe ownership.',

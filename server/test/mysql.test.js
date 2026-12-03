@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import dotenv from 'dotenv';
 import { createPool } from '../src/db/pool.js';
-import { createApp } from '../src/app.js';
+import {createTestApp as createApp, verifyTestSignup} from './helpers/email-app.js';
 
 test('MySQL API persists across app restarts and rolls back incomplete recipe edits', {
   skip: process.env.RUN_MYSQL_TESTS !== '1',
@@ -47,6 +47,7 @@ test('MySQL API persists across app restarts and rolls back incomplete recipe ed
     const signup = await request('/auth/register', 'POST', {displayName: 'SQL Test', username, email, password, role: 'admin'});
     assert.equal(signup.status, 201);
     userId = signup.body.data.id;
+    signup.cookie = (await verifyTestSignup(pool, email, base)).cookie;
     assert.equal(signup.body.data.role, 'user');
     assert.equal(signup.body.data.username, username);
     assert.equal(signup.body.data.email, undefined);

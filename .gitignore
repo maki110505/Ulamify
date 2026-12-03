@@ -3,6 +3,7 @@ client/dist/
 # Keep local secrets private; commit only the blank configuration templates.
 .env*
 !.env.example
+!.env.tidb.example
 # Private keys, local MySQL credentials, and database backup exports.
 *.pem
 *.key

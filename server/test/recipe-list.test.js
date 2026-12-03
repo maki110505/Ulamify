@@ -6,7 +6,7 @@ import dotenv from 'dotenv';
 import bcrypt from 'bcryptjs';
 import {createPool} from '../src/db/pool.js';
 import {createMysqlStore} from '../src/data/mysql-store.js';
-import {createApp} from '../src/app.js';
+import {createTestApp as createApp} from './helpers/email-app.js';
 
 test('SQL summaries filter and rank before pagination, retain translation freshness and enforce private scopes', {skip: process.env.RUN_MYSQL_TESTS !== '1'}, async () => {
   dotenv.config({path: new URL('../.env', import.meta.url), quiet: true});

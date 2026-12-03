@@ -4,6 +4,7 @@ import {useLanguage} from '../context/LanguageContext';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AppContext';
 import { Button, ErrorState, Form, FormError, InputField, Loading } from '../components/ui';
+import ConfirmationPending from '../components/ConfirmationPending';
 export function RequireAccount({children}) {
   const {ready, user, authError, refreshSession} = useAuth(); const location = useLocation();
   if (!ready) return <div className="section"><Loading /></div>;
@@ -15,12 +16,14 @@ export default function Account({register = false}) {
   const {user, authenticate, ready} = useAuth(); const [params] = useSearchParams(); const navigate = useNavigate(); const [error, setError] = useState(null); const [busy, setBusy] = useState(false); const [visible, setVisible] = useState(false);
   const requested = params.get('next') || '/my-recipes'; const next = /^\/(?!\/)[^\\\u0000-\u001f]*$/.test(requested) ? requested : '/my-recipes';
   const [signupStarted, setSignupStarted] = useState(false);
+  const [confirmationEmail, setConfirmationEmail] = useState('');
   if (ready && user) return <Navigate to={register && signupStarted ? '/welcome' : next} replace />;
   async function submit(event) {
     event.preventDefault(); if (busy) return; setError(null); const values = Object.fromEntries(new FormData(event.currentTarget));
     if (register && values.password !== values.confirmPassword) {setError(Object.assign(new Error('Your passwords don’t match.'), {fields: [{path: 'confirmPassword', message: 'Enter the same password again.'}]})); return;}
-    setBusy(true); setSignupStarted(register); try {await authenticate(register ? 'register' : 'login', values); navigate(register ? '/welcome' : next, {replace: true});} catch (error) {setSignupStarted(false); setError(error);} finally {setBusy(false);}
+    setBusy(true); setSignupStarted(register); try {const result = await authenticate(register ? 'register' : 'login', values); if (result.verificationRequired) {setConfirmationEmail(values.email); return;} navigate(register ? '/welcome' : next, {replace: true});} catch (error) {setSignupStarted(false); setError(error);} finally {setBusy(false);}
   }
+  if (confirmationEmail) return <div className="section recovery-page"><ConfirmationPending email={confirmationEmail} /></div>;
   return (
     <div className={register ? 'section' : 'section auth-layout'}>
       {!register && (

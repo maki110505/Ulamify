@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import dotenv from 'dotenv';
 import { createPool } from '../src/db/pool.js';
-import { createApp } from '../src/app.js';
+import {createTestApp as createApp, verifyTestSignup} from './helpers/email-app.js';
 
 test('reviews enforce ownership and uniqueness and compute Trusted before display rounding', {
   skip: process.env.RUN_MYSQL_TESTS !== '1',
@@ -30,6 +30,7 @@ test('reviews enforce ownership and uniqueness and compute Trusted before displa
     emails.push(email);
     const result = await request('/auth/register', 'POST', {username, email, displayName: 'Review Cook', password: 'temporary review test password'});
     assert.equal(result.status, 201);
+    result.cookie = (await verifyTestSignup(pool, email, base)).cookie;
     return {...result.data, cookie: result.cookie};
   }
   const read = async () => (await request('/recipes/' + recipeId)).data;
